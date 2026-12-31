@@ -355,7 +355,7 @@ export default function InscripcionPage() {
         <img
           src="/logo-ceci.png"
           alt="CECI San Juan"
-          className="h-10 w-auto object-contain shrink-0"
+          className="h-14 w-auto object-contain shrink-0"
         />
         <div className="border-l border-slate-200 pl-3">
           <span className="font-bold text-slate-900 text-base block leading-tight">

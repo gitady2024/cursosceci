@@ -163,7 +163,7 @@ export default function RegistroProfesorPage() {
             <img
               src="/logo-ceci.png"
               alt="CECI San Juan"
-              className="h-9 w-auto object-contain shrink-0"
+              className="h-12 sm:h-13 w-auto object-contain shrink-0"
             />
             <div className="border-l border-slate-200 pl-2.5">
               <span className="font-bold text-slate-900 text-sm sm:text-base block leading-tight">
