@@ -794,15 +794,15 @@ export function PeopleManager({
             {coordinators.map((person) => (
               <div
                 key={person.id}
-                className="px-6 py-3.5 flex items-center justify-between gap-4"
+                className="px-6 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
               >
-                <div>
-                  <p className="font-medium text-sm text-slate-900">
+                <div className="min-w-0">
+                  <p className="font-medium text-sm text-slate-900 truncate">
                     {person.full_name}
                   </p>
-                  <p className="text-xs text-slate-500">{person.email}</p>
+                  <p className="text-xs text-slate-500 break-all">{person.email}</p>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
                   <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-800">
                     Coordinación
                   </span>
@@ -844,13 +844,13 @@ export function PeopleManager({
               {teachers.map((person) => (
                 <div
                   key={person.id}
-                  className="px-6 py-3.5 flex items-center justify-between gap-4"
+                  className="px-6 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                 >
-                  <div>
-                    <p className="font-medium text-sm text-slate-900">
+                  <div className="min-w-0">
+                    <p className="font-medium text-sm text-slate-900 truncate">
                       {person.full_name}
                     </p>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs text-slate-500 break-words">
                       {person.email}
                       {person.dni ? ` · DNI ${person.dni}` : ''}
                       {person.phone ? ` · Tel ${person.phone}` : ''}
@@ -859,13 +859,15 @@ export function PeopleManager({
                       person.teaching_schedule.length > 0 && (
                         <p className="text-xs text-slate-400 mt-0.5 flex items-center gap-1">
                           <Calendar className="w-3 h-3 shrink-0" />
-                          {person.teaching_schedule
-                            .map((s) => `${s.day} (${s.schedule})`)
-                            .join(' · ')}
+                          <span>
+                            {person.teaching_schedule
+                              .map((s) => `${s.day} (${s.schedule})`)
+                              .join(' · ')}
+                          </span>
                         </p>
                       )}
                   </div>
-                  <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
                     <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-800">
                       Profesor/a
                     </span>
@@ -1055,7 +1057,7 @@ export function PeopleManager({
                       onChange={(e) =>
                         handleAssignTeacher(student.id, e.target.value)
                       }
-                      className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      className="w-full sm:w-auto max-w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
                     >
                       <option value="">Sin profesor asignado</option>
                       {teachers.map((t) => (

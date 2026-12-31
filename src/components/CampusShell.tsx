@@ -210,6 +210,34 @@ export function CampusShell({
           </div>
         </div>
 
+        {/* Mobile Course / Cohort Bar */}
+        {(isCoord || availableCohorts.length > 1) && (
+          <div className="md:hidden max-w-7xl mx-auto px-4 pb-2.5 flex items-center gap-2">
+            {isCoord && (
+              <Link
+                href="/"
+                className="sm:hidden inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 px-2.5 py-1.5 text-xs font-medium text-slate-700 shrink-0"
+              >
+                ← Cursos
+              </Link>
+            )}
+            {availableCohorts.length > 0 && (
+              <select
+                aria-label="Seleccionar cohorte en móvil"
+                value={cohort?.id ?? ''}
+                onChange={(e) => handleSelectCohort(e.target.value)}
+                className="flex-1 min-w-0 rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              >
+                {availableCohorts.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name} ({c.code})
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
+        )}
+
         {/* Classroom Navigation Tabs */}
         <nav className="max-w-7xl mx-auto px-4 sm:px-6 flex items-center gap-1 overflow-x-auto no-scrollbar">
           {navItems.map((item) => {
