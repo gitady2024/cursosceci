@@ -99,10 +99,28 @@ export interface Enrollment {
   profiles?: Profile;
 }
 
+export interface WorkspaceRoom {
+  id: string;
+  name: string;
+  workspace_email: string;
+  is_active: boolean;
+  notes: string | null;
+  created_at: string;
+}
+
+export type RecordingStatus = 'pending' | 'published' | 'not_found';
+
 export interface CourseModule {
   id: string;
   course_id: string;
   cohort_id?: string | null;
+  teacher_id?: string | null;
+  workspace_room_id?: string | null;
+  class_number?: 1 | 2 | null;
+  duration_minutes?: number;
+  google_event_id?: string | null;
+  recording_status?: RecordingStatus;
+  reminder_48h_sent_at?: string | null;
   title: string;
   description: string | null;
   order_index: number;
@@ -111,6 +129,8 @@ export interface CourseModule {
   is_published: boolean;
   created_by: string | null;
   created_at: string;
+  workspace_rooms?: WorkspaceRoom | null;
+  teacher?: Pick<Profile, 'id' | 'full_name' | 'email'> | null;
 }
 
 export type ResourceType = 'file' | 'link' | 'text';
@@ -120,6 +140,7 @@ export interface Resource {
   course_id: string;
   cohort_id?: string | null;
   module_id: string | null;
+  teacher_id?: string | null;
   title: string;
   description: string | null;
   resource_type: ResourceType;

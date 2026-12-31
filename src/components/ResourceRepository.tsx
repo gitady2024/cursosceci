@@ -429,12 +429,18 @@ export function ResourceRepository({
               ? title.trim()
               : `${title.trim()} (${currentFile.name})`;
 
+          const selectedModule = modules.find((m) => m.id === moduleId);
+          const scopedTeacherId =
+            selectedModule?.teacher_id ??
+            (profile.role === 'profesor' ? profile.id : null);
+
           const { data, error: insertErr } = await supabase
             .from('resources')
             .insert({
               course_id: course.id,
               cohort_id: cohortId,
               module_id: moduleId || null,
+              teacher_id: scopedTeacherId,
               title: itemTitle,
               description: description.trim() || null,
               resource_type: 'file',
@@ -497,12 +503,18 @@ export function ResourceRepository({
 
         setResources((prev) => [...createdResources, ...prev]);
       } else {
+        const selectedModule = modules.find((m) => m.id === moduleId);
+        const scopedTeacherId =
+          selectedModule?.teacher_id ??
+          (profile.role === 'profesor' ? profile.id : null);
+
         const { data, error: insertErr } = await supabase
           .from('resources')
           .insert({
             course_id: course.id,
             cohort_id: cohortId,
             module_id: moduleId || null,
+            teacher_id: scopedTeacherId,
             title: title.trim(),
             description: description.trim() || null,
             resource_type: resourceType,
