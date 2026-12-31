@@ -18,10 +18,13 @@ import { TeacherInvitesPanel } from './TeacherInvitesPanel';
 import {
   Award,
   Calendar,
+  ChevronLeft,
+  ChevronRight,
   GraduationCap,
   KeyRound,
   Loader2,
   Plus,
+  Search,
   Shield,
   Trash2,
   UserCheck,
@@ -43,6 +46,8 @@ const TEACHER_SCHEDULES = [
   '14:00 a 16:00 hs.',
   '18:00 a 20:00 hs.',
 ] as const;
+
+const STUDENTS_PAGE_SIZE = 50;
 
 export function PeopleManager({
   profile,
@@ -81,11 +86,47 @@ export function PeopleManager({
   const [saving, setSaving] = useState(false);
   const [assigningId, setAssigningId] = useState<string | null>(null);
   const [roleUpdatingId, setRoleUpdatingId] = useState<string | null>(null);
+  const [studentSearch, setStudentSearch] = useState('');
+  const [teacherFilter, setTeacherFilter] = useState('all');
+  const [studentPage, setStudentPage] = useState(1);
   const [error, setError] = useState<string | null>(null);
 
   const coordinators = people.filter((p) => p.role === 'coordinacion');
   const teachers = people.filter((p) => p.role === 'profesor');
   const students = people.filter((p) => p.role === 'alumno');
+
+  const normalizedSearch = studentSearch.trim().toLowerCase();
+  const filteredStudents = students.filter((s) => {
+    if (teacherFilter === 'unassigned' && s.assigned_teacher_id) {
+      return false;
+    }
+    if (
+      teacherFilter !== 'all' &&
+      teacherFilter !== 'unassigned' &&
+      s.assigned_teacher_id !== teacherFilter
+    ) {
+      return false;
+    }
+    if (!normalizedSearch) return true;
+    const haystack = [s.full_name, s.email, s.dni ?? '']
+      .join(' ')
+      .toLowerCase();
+    return haystack.includes(normalizedSearch);
+  });
+
+  const totalStudentPages = Math.max(
+    1,
+    Math.ceil(filteredStudents.length / STUDENTS_PAGE_SIZE)
+  );
+  const safeStudentPage = Math.min(studentPage, totalStudentPages);
+  const studentStartIndex = (safeStudentPage - 1) * STUDENTS_PAGE_SIZE;
+  const paginatedStudents = filteredStudents.slice(
+    studentStartIndex,
+    studentStartIndex + STUDENTS_PAGE_SIZE
+  );
+  const showingFrom =
+    filteredStudents.length === 0 ? 0 : studentStartIndex + 1;
+  const showingTo = studentStartIndex + paginatedStudents.length;
 
   async function handleCreateTeacher(e: React.FormEvent) {
     e.preventDefault();
@@ -855,22 +896,67 @@ export function PeopleManager({
       {/* Alumnos */}
       {coordTab === 'alumnos' && (
       <section className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
-        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-          <h2 className="font-bold text-slate-900 flex items-center gap-2">
-            <Users className="w-5 h-5 text-emerald-600" />
-            Alumnos inscriptos
-          </h2>
-          <span className="text-xs font-medium text-slate-500">
-            {students.length} alumnos
-          </span>
+        <div className="px-6 py-4 border-b border-slate-100 space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="font-bold text-slate-900 flex items-center gap-2">
+              <Users className="w-5 h-5 text-emerald-600" />
+              Alumnos inscriptos
+            </h2>
+            <span className="text-xs font-medium text-slate-500">
+              {filteredStudents.length === students.length
+                ? `${students.length} alumnos`
+                : `${filteredStudents.length} de ${students.length} alumnos`}
+            </span>
+          </div>
+
+          {students.length > 0 && (
+            <div className="flex flex-col sm:flex-row gap-2.5">
+              <div className="relative flex-1">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={studentSearch}
+                  onChange={(e) => {
+                    setStudentSearch(e.target.value);
+                    setStudentPage(1);
+                  }}
+                  placeholder="Buscar por nombre, correo o DNI..."
+                  className="w-full rounded-xl border border-slate-300 bg-white pl-9 pr-3 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+
+              <select
+                aria-label="Filtrar alumnos por profesor"
+                value={teacherFilter}
+                onChange={(e) => {
+                  setTeacherFilter(e.target.value);
+                  setStudentPage(1);
+                }}
+                className="sm:w-64 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              >
+                <option value="all">Todos los profesores</option>
+                <option value="unassigned">Sin profesor asignado</option>
+                {teachers.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    Prof. {t.full_name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
         </div>
         {students.length === 0 ? (
           <div className="p-8 text-center text-sm text-slate-500">
             Todavía no hay alumnos inscriptos.
           </div>
+        ) : filteredStudents.length === 0 ? (
+          <div className="p-8 text-center text-sm text-slate-500">
+            No se encontraron alumnos con ese criterio de búsqueda o filtro.
+          </div>
         ) : (
-          <div className="divide-y divide-slate-100">
-            {students.map((student) => {
+          <>
+            <div className="divide-y divide-slate-100">
+              {paginatedStudents.map((student) => {
               const studentAttempts = attempts.filter(
                 (a) => a.student_id === student.id
               );
@@ -992,7 +1078,39 @@ export function PeopleManager({
                 </div>
               );
             })}
-          </div>
+            </div>
+
+            <div className="px-6 py-3.5 border-t border-slate-100 bg-slate-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <span className="text-xs font-medium text-slate-600">
+                Mostrando {showingFrom}–{showingTo} de {filteredStudents.length}
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={safeStudentPage <= 1}
+                  onClick={() => setStudentPage((p) => Math.max(1, p - 1))}
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-40 px-3 py-1.5 text-xs font-medium text-slate-700 cursor-pointer disabled:cursor-not-allowed"
+                >
+                  <ChevronLeft className="w-3.5 h-3.5" />
+                  Anterior
+                </button>
+                <span className="text-xs font-medium text-slate-600 px-1">
+                  Página {safeStudentPage} de {totalStudentPages}
+                </span>
+                <button
+                  type="button"
+                  disabled={safeStudentPage >= totalStudentPages}
+                  onClick={() =>
+                    setStudentPage((p) => Math.min(totalStudentPages, p + 1))
+                  }
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-40 px-3 py-1.5 text-xs font-medium text-slate-700 cursor-pointer disabled:cursor-not-allowed"
+                >
+                  Siguiente
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+          </>
         )}
       </section>
       )}
