@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { connection } from 'next/server';
@@ -7,7 +8,7 @@ import type { Cohort, Course, Notification, Profile } from '@/types/database';
 export const COURSE_COOKIE_NAME = 'campus_course_id';
 export const COHORT_COOKIE_NAME = 'campus_cohort_id';
 
-export async function getCampusContext() {
+export const getCampusContext = cache(async function getCampusContext() {
   await connection();
   const supabase = await createClient();
   const {
@@ -77,25 +78,27 @@ export async function getCampusContext() {
       )
     );
 
-    if (courseIds.length > 0) {
-      const { data: enrolledCourses } = await supabase
-        .from('courses')
-        .select('*')
-        .in('id', courseIds)
-        .order('created_at', { ascending: true })
-        .returns<Course[]>();
-      availableCourses = enrolledCourses ?? [];
-    }
-
-    if (cohortIds.length > 0) {
-      const { data: enrolledCohorts } = await supabase
-        .from('cohorts')
-        .select('*, courses(*)')
-        .in('id', cohortIds)
-        .order('created_at', { ascending: true })
-        .returns<Cohort[]>();
-      allCourseCohorts = enrolledCohorts ?? [];
-    }
+    const [{ data: enrolledCourses }, { data: enrolledCohorts }] =
+      await Promise.all([
+        courseIds.length > 0
+          ? supabase
+              .from('courses')
+              .select('*')
+              .in('id', courseIds)
+              .order('created_at', { ascending: true })
+              .returns<Course[]>()
+          : Promise.resolve({ data: [] as Course[] }),
+        cohortIds.length > 0
+          ? supabase
+              .from('cohorts')
+              .select('*, courses(*)')
+              .in('id', cohortIds)
+              .order('created_at', { ascending: true })
+              .returns<Cohort[]>()
+          : Promise.resolve({ data: [] as Cohort[] }),
+      ]);
+    availableCourses = enrolledCourses ?? [];
+    allCourseCohorts = enrolledCohorts ?? [];
 
     if (availableCourses.length === 0) {
       const { data: activeCourses } = await supabase
@@ -165,4 +168,4 @@ export async function getCampusContext() {
     notifications: notifications ?? [],
     pendingConsultationsCount,
   };
-}
+});

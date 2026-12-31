@@ -104,8 +104,6 @@ export function CampusShell({
       }
     }
 
-    refreshPendingCount();
-
     const handleRefreshEvent = () => {
       refreshPendingCount();
     };
