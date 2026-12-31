@@ -1,0 +1,108 @@
+import { Suspense } from 'react';
+import { CampusPageFallback } from '@/components/CampusPageFallback';
+import { PeopleManager } from '@/components/PeopleManager';
+import { getCampusContext } from '@/lib/campus-data';
+import type { Enrollment, ExamAttempt, Profile } from '@/types/database';
+
+async function PersonasContent() {
+  const { supabase, profile, course, cohort } = await getCampusContext();
+
+  let initialPeople: Profile[] = [];
+  let attempts: ExamAttempt[] = [];
+  let enrollments: Enrollment[] = [];
+
+  if (profile.role === 'coordinacion') {
+    const [{ data: peopleData }, { data: attemptsData }, { data: enrollmentsData }] =
+      await Promise.all([
+        supabase
+          .from('profiles')
+          .select('*')
+          .order('created_at', { ascending: false })
+          .returns<Profile[]>(),
+        supabase.from('exam_attempts').select('*').returns<ExamAttempt[]>(),
+        cohort
+          ? supabase
+              .from('enrollments')
+              .select('*')
+              .eq('cohort_id', cohort.id)
+              .returns<Enrollment[]>()
+          : supabase
+              .from('enrollments')
+              .select('*')
+              .returns<Enrollment[]>(),
+      ]);
+
+    enrollments = enrollmentsData ?? [];
+    const enrolledIds = cohort
+      ? new Set(enrollments.map((e) => e.user_id))
+      : null;
+
+    initialPeople = (peopleData ?? []).filter((p) => {
+      if (p.role === 'coordinacion' || p.role === 'profesor') return true;
+      return enrolledIds ? enrolledIds.has(p.id) : true;
+    });
+    attempts = attemptsData ?? [];
+  } else if (profile.role === 'profesor') {
+    const { data: assignedStudents } = await supabase
+      .from('profiles')
+      .select('*')
+      .eq('role', 'alumno')
+      .eq('assigned_teacher_id', profile.id)
+      .order('created_at', { ascending: false })
+      .returns<Profile[]>();
+
+    initialPeople = assignedStudents ?? [];
+    const studentIds = initialPeople.map((s) => s.id);
+
+    if (studentIds.length > 0) {
+      const [{ data: attemptsData }, { data: enrollmentsData }] = await Promise.all([
+        supabase
+          .from('exam_attempts')
+          .select('*')
+          .in('student_id', studentIds)
+          .returns<ExamAttempt[]>(),
+        cohort
+          ? supabase
+              .from('enrollments')
+              .select('*')
+              .eq('cohort_id', cohort.id)
+              .in('user_id', studentIds)
+              .returns<Enrollment[]>()
+          : supabase
+              .from('enrollments')
+              .select('*')
+              .in('user_id', studentIds)
+              .returns<Enrollment[]>(),
+      ]);
+      attempts = attemptsData ?? [];
+      enrollments = enrollmentsData ?? [];
+    }
+  } else if (profile.assigned_teacher_id) {
+    const { data: teacher } = await supabase
+      .from('profiles')
+      .select('id, full_name, email, role, avatar_url, created_at')
+      .eq('id', profile.assigned_teacher_id)
+      .eq('role', 'profesor')
+      .returns<Profile[]>();
+    initialPeople = teacher ?? [];
+  }
+
+  return (
+    <PeopleManager
+      profile={profile}
+      course={course}
+      cohortId={cohort?.id ?? null}
+      initialPeople={initialPeople}
+      initialEnrollments={enrollments}
+      attempts={attempts}
+    />
+  );
+}
+
+export default function PersonasPage() {
+  return (
+    <Suspense fallback={<CampusPageFallback />}>
+      <PersonasContent />
+    </Suspense>
+  );
+}

@@ -1,0 +1,969 @@
+%PDF-1.3
+%∫ﬂ¨‡
+3 0 obj
+<</Type /Page
+/Parent 1 0 R
+/Resources 2 0 R
+/MediaBox [0 0 595.2799999999999727 841.8899999999999864]
+/Contents 4 0 R
+>>
+endobj
+4 0 obj
+<<
+/Length 7254
+>>
+stream
+0.200025 w
+0 G
+BT
+/F2 19 Tf
+21.8499999999999979 TL
+0.114 0.306 0.847 rg
+48. 787.8899999999999864 Td
+(Manual de Usuario ó SIGECU \(Sistema de GestiÛn de) Tj
+T* (Cursos\)) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.118 0.161 0.231 rg
+48. 735.8899999999999864 Td
+(SIGECU es la plataforma de gestiÛn acadÈmica y campus virtual diseÒada para administrar m˙ltiples cursos, sus) Tj
+T* (cohortes, materiales de estudio, asistencias sincrÛnicas, evaluaciones, encuestas e informes en Excel y PDF.) Tj
+ET
+BT
+/F2 13.5 Tf
+15.5249999999999986 TL
+0.059 0.09 0.165 rg
+48. 698.8899999999999864 Td
+(1. Roles del Sistema) Tj
+ET
+0.89 0.91 0.94 RG
+48. 680.8899999999999864 m
+547.2799999999999727 680.8899999999999864 l
+S
+0.89 0.91 0.94 RG
+0.200025 w
+0.89 0.91 0.94 RG
+0.200025 w
+0.15 0.39 0.92 rg
+0.78 G
+0. w
+0.15 0.39 0.92 rg
+48. 670.8899999999999864 62.5600000000000023 -20.3500000000000014 re
+f
+BT
+/F2 9 Tf
+10.3499999999999996 TL
+1. g
+53. 658.2400000000000091 Td
+(Rol) Tj
+ET
+0.15 0.39 0.92 rg
+0.78 G
+0. w
+0.15 0.39 0.92 rg
+110.5600000000000023 670.8899999999999864 436.7200000000221962 -20.3500000000000014 re
+f
+BT
+/F2 9 Tf
+10.3499999999999996 TL
+1. g
+115.5600000000000023 658.2400000000000091 Td
+(Alcance principal) Tj
+ET
+0.89 0.91 0.94 RG
+0.200025 w
+0.97 0.98 0.99 rg
+0.78 G
+0. w
+0.97 0.98 0.99 rg
+48. 650.5399999999999636 62.5600000000000023 -30.6999999999999993 re
+f
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+53. 637.8899999999999864 Td
+(CoordinaciÛn) Tj
+ET
+0.97 0.98 0.99 rg
+0.78 G
+0. w
+0.97 0.98 0.99 rg
+110.5600000000000023 650.5399999999999636 436.7200000000221962 -30.6999999999999993 re
+f
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+115.5600000000000023 637.8899999999999864 Td
+(Control total: crea cursos y cohortes, da de alta profesores, asigna alumnos a profesores, gestiona) Tj
+T* (ex·menes, encuestas y recursos, registra asistencias y descarga informes en Excel y PDF.) Tj
+ET
+1. g
+0.78 G
+0. w
+1. g
+48. 619.8400000000000318 62.5600000000000023 -30.6999999999999993 re
+f
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+53. 607.1900000000000546 Td
+(Profesor/a) Tj
+ET
+1. g
+0.78 G
+0. w
+1. g
+110.5600000000000023 619.8400000000000318 436.7200000000221962 -30.6999999999999993 re
+f
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+115.5600000000000023 607.1900000000000546 Td
+(Gestiona sus mÛdulos en Trabajo de clase, habilita los recursos que deben ver los alumnos, activa los) Tj
+T* (formularios de asistencia \(Clase 1 y 2\) y responde la encuesta docente.) Tj
+ET
+0.97 0.98 0.99 rg
+0.78 G
+0. w
+0.97 0.98 0.99 rg
+48. 589.1399999999999864 62.5600000000000023 -30.6999999999999993 re
+f
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+53. 576.4900000000000091 Td
+(Alumno/a) Tj
+ET
+0.97 0.98 0.99 rg
+0.78 G
+0. w
+0.97 0.98 0.99 rg
+110.5600000000000023 589.1399999999999864 436.7200000000221962 -30.6999999999999993 re
+f
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.118 0.161 0.231 rg
+115.5600000000000023 576.4900000000000091 Td
+(Se inscribe en el curso/cohorte, consulta Cartelera, Trabajo de clase y Recursos habilitados, registra su) Tj
+T* (asistencia cuando el profesor la activa, rinde evaluaciones y completa la encuesta final.) Tj
+ET
+0.89 0.91 0.94 RG
+0.200025 w
+0.78 G
+0. w
+0.89 0.91 0.94 RG
+0.200025 w
+0.89 0.91 0.94 RG
+0.200025 w
+BT
+/F2 13.5 Tf
+15.5249999999999986 TL
+0.059 0.09 0.165 rg
+48. 538.4400000000000546 Td
+(2. Acceso, ContraseÒas y RecuperaciÛn) Tj
+ET
+0.89 0.91 0.94 RG
+48. 520.4400000000000546 m
+547.2799999999999727 520.4400000000000546 l
+S
+BT
+/F2 11 Tf
+12.6499999999999986 TL
+0.145 0.388 0.922 rg
+48. 506.4399999999999977 Td
+(Portada Multi-Curso \(/\)) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.118 0.161 0.231 rg
+56. 488.4399999999999977 Td
+(ï  Al ingresar a la portada principal de SIGECU, se listan los cursos disponibles con su cÛdigo y modalidad.) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.118 0.161 0.231 rg
+56. 472.4399999999999977 Td
+(ï  Cada curso cuenta con enlaces propios de invitaciÛn:) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.118 0.161 0.231 rg
+56. 456.4399999999999977 Td
+(ï  Link de inscripciÛn \(Alumnos\): /inscripcion?course=<id>) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.118 0.161 0.231 rg
+56. 440.4399999999999977 Td
+(ï  Link de acceso directo \(Alumnos y Profesores\): /login?course=<id>) Tj
+ET
+BT
+/F2 11 Tf
+12.6499999999999986 TL
+0.145 0.388 0.922 rg
+48. 420.4399999999999977 Td
+(Regla de ContraseÒas) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.118 0.161 0.231 rg
+48. 402.4399999999999977 Td
+(Para todos los usuarios \(alumnos, profesores y coordinaciÛn\), la contraseÒa debe cumplir:) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.118 0.161 0.231 rg
+56. 384.4399999999999977 Td
+(ï  MÌnimo 6 caracteres) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.118 0.161 0.231 rg
+56. 368.4399999999999977 Td
+(ï  Al menos 1 letra may˙scula) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.118 0.161 0.231 rg
+56. 352.4399999999999977 Td
+(ï  Al menos 1 letra min˙scula) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.118 0.161 0.231 rg
+56. 336.4399999999999977 Td
+(ï  Al menos 1 n˙mero) Tj
+ET
+BT
+/F2 11 Tf
+12.6499999999999986 TL
+0.145 0.388 0.922 rg
+48. 316.4399999999999409 Td
+(RecuperaciÛn de ContraseÒa \(/recuperar-contrasena\)) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.118 0.161 0.231 rg
+48. 298.4399999999999409 Td
+(1. En la pantalla de inicio de sesiÛn \(/login\), hacÈ clic en øOlvidaste tu contraseÒa?.) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.118 0.161 0.231 rg
+48. 280.4399999999999409 Td
+(2. Ingres· tu correo electrÛnico registrado y presion· Enviar enlace de recuperaciÛn.) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.118 0.161 0.231 rg
+48. 262.4399999999999409 Td
+(3. AbrÌ el enlace recibido en tu correo \(revis· Spam si no aparece en la bandeja principal\) y definÌ tu nueva) Tj
+T* (contraseÒa.) Tj
+ET
+BT
+/F2 13.5 Tf
+15.5249999999999986 TL
+0.059 0.09 0.165 rg
+48. 225.4399999999999409 Td
+(3. GuÌa para Alumnos) Tj
+ET
+0.89 0.91 0.94 RG
+48. 207.4399999999999409 m
+547.2799999999999727 207.4399999999999409 l
+S
+BT
+/F2 11 Tf
+12.6499999999999986 TL
+0.145 0.388 0.922 rg
+48. 193.4399999999999409 Td
+(InscripciÛn \(/inscripcion\)) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.118 0.161 0.231 rg
+48. 175.4399999999999409 Td
+(1. Ingres· al link de inscripciÛn del curso \(o elegÌ el curso y cohorte abierta\).) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.118 0.161 0.231 rg
+48. 157.4399999999999409 Td
+(2. Complet· los 4 pasos del formulario:) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.118 0.161 0.231 rg
+56. 139.4399999999999409 Td
+(ï  Paso 1: Curso/Cohorte, dÌa y horario preferido para las clases sincrÛnicas.) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.118 0.161 0.231 rg
+56. 123.4399999999999409 Td
+(ï  Paso 2: Datos personales \(Nombre y Apellido para el certificado, Email, DNI sin puntos ni espacios, Edad de) Tj
+T* (2 dÌgitos $\\ge 16$, TelÈfono de 10 dÌgitos, Departamento, Localidad, Lugar de estudio, SituaciÛn laboral\) y) Tj
+T* (contraseÒa para el Campus \(podÈs usar Autogenerar contraseÒa\).) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.118 0.161 0.231 rg
+56. 81.4399999999999409 Td
+(ï  Paso 3: Disponibilidad de dispositivos, habilidades digitales y conocimientos previos en IA.) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.118 0.161 0.231 rg
+56. 65.4399999999999409 Td
+(ï  Paso 4: CÛmo te enteraste del curso y confirmaciÛn.) Tj
+ET
+BT
+/F1 8.5 Tf
+9.7749999999999986 TL
+0.58 0.639 0.722 rg
+48. 24. Td
+(SIGECU ó Manual de Usuario) Tj
+ET
+BT
+/F1 8.5 Tf
+9.7749999999999986 TL
+0.58 0.639 0.722 rg
+492.2799999999999727 24. Td
+(P·gina 1 de 3) Tj
+ET
+endstream
+endobj
+5 0 obj
+<</Type /Page
+/Parent 1 0 R
+/Resources 2 0 R
+/MediaBox [0 0 595.2799999999999727 841.8899999999999864]
+/Contents 6 0 R
+>>
+endobj
+6 0 obj
+<<
+/Length 6406
+>>
+stream
+0.200025 w
+0.89 0.91 0.94 RG
+BT
+/F1 10 Tf
+11.5 TL
+0.118 0.161 0.231 rg
+48. 791.8899999999999864 Td
+(3. Al finalizar, tu cuenta queda creada e ingres·s al Campus.) Tj
+ET
+BT
+/F2 11 Tf
+12.6499999999999986 TL
+0.145 0.388 0.922 rg
+48. 769.8899999999999864 Td
+(Uso del Campus \(/campus\)) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.118 0.161 0.231 rg
+56. 751.8899999999999864 Td
+(ï  Cartelera: muestra los avisos publicados por CoordinaciÛn y Profesores, las prÛximas fechas de clases y las) Tj
+T* (notificaciones autom·ticas de nuevas actividades.) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.118 0.161 0.231 rg
+56. 722.8899999999999864 Td
+(ï  Trabajo de clase: cronograma de mÛdulos, fechas, enlaces a clases en vivo y materiales asociados.) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.118 0.161 0.231 rg
+56. 706.8899999999999864 Td
+(ï  Recursos: materiales de estudio activados por tu profesor. PodÈs buscar por tÌtulo, descripciÛn, archivo,) Tj
+T* (texto o autor, y filtrar por tipo, mÛdulo o autor.) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.118 0.161 0.231 rg
+56. 677.8899999999999864 Td
+(ï  Asistencias: cuando tu profesor habilite Asistencia Clase 1 o Asistencia Clase 2, complet· el formulario \(los) Tj
+T* (datos personales y profesor se prellenan\) y envi· para quedar en estado PRESENTE.) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.118 0.161 0.231 rg
+56. 648.8899999999999864 Td
+(ï  Ex·menes: autoevaluaciones con puntaje ponderado \(en la evaluaciÛn de 15 preguntas: primeras 5 valen 3) Tj
+T* (pts, siguientes 5 valen 2 pts, ˙ltimas 5 valen 1 pt; total 30 pts, aprobaciÛn con 60% = 18 pts\) y hasta 3) Tj
+T* (intentos, conservando tu mejor nota y mostrando el detalle de aciertos y errores.) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.118 0.161 0.231 rg
+56. 606.8899999999999864 Td
+(ï  Encuestas: respondÈ la encuesta del curso organizada por secciones cuando CoordinaciÛn la habilite.) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.118 0.161 0.231 rg
+56. 590.8899999999999864 Td
+(ï  Usuarios: visualiz·s ˙nicamente a tu Profesor/a asignado/a.) Tj
+ET
+BT
+/F2 13.5 Tf
+15.5249999999999986 TL
+0.059 0.09 0.165 rg
+48. 568.8899999999999864 Td
+(4. GuÌa para Profesores) Tj
+ET
+0.89 0.91 0.94 RG
+48. 550.8899999999999864 m
+547.2799999999999727 550.8899999999999864 l
+S
+BT
+/F1 10 Tf
+11.5 TL
+0.118 0.161 0.231 rg
+56. 540.8899999999999864 Td
+(ï  Cartelera: public· avisos manuales o revis· los avisos autom·ticos de actividad de la cohorte.) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.118 0.161 0.231 rg
+56. 524.8899999999999864 Td
+(ï  Trabajo de clase: hacÈ clic en Nuevo mÛdulo / clase para crear mÛdulos, fijar fechas y compartir enlaces de) Tj
+T* (Meet/Zoom; tambiÈn podÈs enviar recordatorios de fecha.) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.118 0.161 0.231 rg
+56. 495.8899999999999864 Td
+(ï  Recursos:) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.118 0.161 0.231 rg
+56. 479.8899999999999864 Td
+(ï  PodÈs cargar tus propios recursos \(arrastrando uno o varios archivos, enlaces con vista previa en miniatura) Tj
+T* (o guÌas de texto\) y editar/eliminar los que vos creaste.) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.118 0.161 0.231 rg
+56. 450.8899999999999864 Td
+(ï  Los recursos cargados por CoordinaciÛn quedan inicialmente en Solo profesores. Us· el botÛn Activar para) Tj
+T* (alumnos en los materiales que quieras liberar \(esto los desbloquea de inmediato para los alumnos y publica un) Tj
+T* (aviso en la Cartelera\).) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.118 0.161 0.231 rg
+56. 408.8899999999999864 Td
+(ï  Asistencias:) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.118 0.161 0.231 rg
+56. 392.8899999999999864 Td
+(ï  Activ· el botÛn Activar asistencia para Clase 1 o Clase 2 durante la clase para que los alumnos completen) Tj
+T* (su formulario.) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.118 0.161 0.231 rg
+56. 363.8899999999999864 Td
+(ï  TambiÈn podÈs tildar o revisar manualmente la asistencia en la Planilla de Asistencia de tus alumnos) Tj
+T* (asignados.) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.118 0.161 0.231 rg
+56. 334.8899999999999864 Td
+(ï  Encuestas: respondÈ la Encuesta Profesores \(anÛnima\) cuando CoordinaciÛn la publique.) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.118 0.161 0.231 rg
+56. 318.8899999999999864 Td
+(ï  Usuarios: visualiz· ˙nicamente la lista de tus alumnos asignados.) Tj
+ET
+BT
+/F2 13.5 Tf
+15.5249999999999986 TL
+0.059 0.09 0.165 rg
+48. 296.8899999999999864 Td
+(5. GuÌa para CoordinaciÛn) Tj
+ET
+0.89 0.91 0.94 RG
+48. 278.8899999999999864 m
+547.2799999999999727 278.8899999999999864 l
+S
+BT
+/F2 11 Tf
+12.6499999999999986 TL
+0.145 0.388 0.922 rg
+48. 264.8899999999999864 Td
+(GestiÛn de Cursos \(Portada /\)) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.118 0.161 0.231 rg
+56. 246.8899999999999864 Td
+(ï  Cre· nuevos cursos con el botÛn Nuevo Curso indicando tÌtulo, cÛdigo corto, modalidad, ediciÛn y) Tj
+T* (descripciÛn.) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.118 0.161 0.231 rg
+56. 217.8899999999999864 Td
+(ï  Activ· o desactiv· cursos, elegÌ quÈ curso administrar \(Gestionar curso\) o copi· los links de inscripciÛn y) Tj
+T* (acceso directo de cada curso para compartir con alumnos y profesores.) Tj
+ET
+BT
+/F2 11 Tf
+12.6499999999999986 TL
+0.145 0.388 0.922 rg
+48. 184.8899999999999864 Td
+(GestiÛn de Cohortes \(/campus/cursos ó pestaÒa Cohortes\)) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.118 0.161 0.231 rg
+56. 166.8899999999999864 Td
+(ï  Administr· las cohortes del curso activo: cre· nuevas cohortes con cÛdigo ˙nico y fechas, abrÌ o cerr· la) Tj
+T* (inscripciÛn, archiv· cohortes finalizadas y cambi· la cohorte activa desde el selector superior del Campus.) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.118 0.161 0.231 rg
+56. 137.8899999999999864 Td
+( ï     U s ·  !ê   C a m b i a r   c u r s o   e n   l a   c a b e c e r a   p a r a   v o l v e r   a   l a   p o r t a d a   y   p a s a r   a   o t r o   c u r s o .) Tj
+ET
+BT
+/F2 11 Tf
+12.6499999999999986 TL
+0.145 0.388 0.922 rg
+48. 117.8899999999999864 Td
+(GestiÛn de Usuarios \(/campus/personas ó pestaÒa Usuarios\)) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.118 0.161 0.231 rg
+56. 99.8899999999999864 Td
+(ï  Vista separada en 3 etiquetas: CoordinaciÛn, Profesores y Alumnos inscriptos.) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.118 0.161 0.231 rg
+56. 83.8899999999999864 Td
+(ï  Dar de alta Profesor: registr· nombre y apellido, DNI, email, telÈfono, contraseÒa inicial y m˙ltiples) Tj
+T* (combinaciones de dÌa y horario \(10:00 a 12:00 hs., 14:00 a 16:00 hs., 18:00 a 20:00 hs.\).) Tj
+ET
+BT
+/F1 8.5 Tf
+9.7749999999999986 TL
+0.58 0.639 0.722 rg
+48. 24. Td
+(SIGECU ó Manual de Usuario) Tj
+ET
+BT
+/F1 8.5 Tf
+9.7749999999999986 TL
+0.58 0.639 0.722 rg
+492.2799999999999727 24. Td
+(P·gina 2 de 3) Tj
+ET
+endstream
+endobj
+7 0 obj
+<</Type /Page
+/Parent 1 0 R
+/Resources 2 0 R
+/MediaBox [0 0 595.2799999999999727 841.8899999999999864]
+/Contents 8 0 R
+>>
+endobj
+8 0 obj
+<<
+/Length 2551
+>>
+stream
+0.200025 w
+0.89 0.91 0.94 RG
+BT
+/F1 10 Tf
+11.5 TL
+0.118 0.161 0.231 rg
+56. 791.8899999999999864 Td
+(ï  AsignaciÛn: en la lista de alumnos, asign· el profesor correspondiente a cada alumno mediante el selector) Tj
+T* (desplegable.) Tj
+ET
+BT
+/F2 11 Tf
+12.6499999999999986 TL
+0.145 0.388 0.922 rg
+48. 758.8899999999999864 Td
+(Recursos, Ex·menes y Encuestas) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.118 0.161 0.231 rg
+56. 740.8899999999999864 Td
+(ï  Recursos: subÌ m˙ltiples archivos por drag & drop, enlaces o guÌas; edit· o elimin· cualquier recurso \(los de) Tj
+T* (CoordinaciÛn no pueden ser modificados por profesores\).) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.118 0.161 0.231 rg
+56. 711.8899999999999864 Td
+(ï  Ex·menes y Encuestas \(exclusivo de CoordinaciÛn\):) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.118 0.161 0.231 rg
+56. 695.8899999999999864 Td
+(ï  Cre·, revis· y edit· datos generales y preguntas existentes con el botÛn Revisar / Editar.) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.118 0.161 0.231 rg
+56. 679.8899999999999864 Td
+(ï  Public· o desactiv· ex·menes y encuestas en cualquier momento sin perder intentos ni respuestas) Tj
+T* (registradas.) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.118 0.161 0.231 rg
+56. 650.8899999999999864 Td
+(ï  En Encuestas, visualiz· por separado las Encuestas para Alumnos y las Encuestas para Profesores, con) Tj
+T* (resultados y exportaciÛn CSV.) Tj
+ET
+BT
+/F2 11 Tf
+12.6499999999999986 TL
+0.145 0.388 0.922 rg
+48. 617.8899999999999864 Td
+(Informes \(/campus/informes\)) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.118 0.161 0.231 rg
+48. 599.8899999999999864 Td
+(Descarg· en Excel \(.xlsx\) y PDF \(.pdf\) los reportes de la cohorte activa:) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.118 0.161 0.231 rg
+56. 581.8899999999999864 Td
+(ï  Alumnos: Nombre y apellido, DNI, Email, TelÈfono, Nombre y apellido profesor, Email profesor, Asistencia) Tj
+T* (Clase 1 \(SI/NO\), Asistencia Clase 2 \(SI/NO\), EvaluaciÛn \(SI/NO\) y Encuesta \(SI/NO\).) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.118 0.161 0.231 rg
+56. 552.8899999999999864 Td
+(ï  Profesores: Nombre y Apellido, Email, DNI y TelÈfono.) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.118 0.161 0.231 rg
+56. 536.8899999999999864 Td
+(ï  Ex·menes: detalle de intentos, puntajes, aprobaciÛn y fecha.) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.118 0.161 0.231 rg
+56. 520.8899999999999864 Td
+(ï  Encuestas: respuestas consolidadas \(respetando anonimato cuando corresponda\).) Tj
+ET
+BT
+/F1 8.5 Tf
+9.7749999999999986 TL
+0.58 0.639 0.722 rg
+48. 24. Td
+(SIGECU ó Manual de Usuario) Tj
+ET
+BT
+/F1 8.5 Tf
+9.7749999999999986 TL
+0.58 0.639 0.722 rg
+492.2799999999999727 24. Td
+(P·gina 3 de 3) Tj
+ET
+endstream
+endobj
+1 0 obj
+<</Type /Pages
+/Kids [3 0 R 5 0 R 7 0 R ]
+/Count 3
+>>
+endobj
+9 0 obj
+<<
+/Type /Font
+/BaseFont /Helvetica
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+10 0 obj
+<<
+/Type /Font
+/BaseFont /Helvetica-Bold
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+11 0 obj
+<<
+/Type /Font
+/BaseFont /Helvetica-Oblique
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+12 0 obj
+<<
+/Type /Font
+/BaseFont /Helvetica-BoldOblique
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+13 0 obj
+<<
+/Type /Font
+/BaseFont /Courier
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+14 0 obj
+<<
+/Type /Font
+/BaseFont /Courier-Bold
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+15 0 obj
+<<
+/Type /Font
+/BaseFont /Courier-Oblique
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+16 0 obj
+<<
+/Type /Font
+/BaseFont /Courier-BoldOblique
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+17 0 obj
+<<
+/Type /Font
+/BaseFont /Times-Roman
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+18 0 obj
+<<
+/Type /Font
+/BaseFont /Times-Bold
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+19 0 obj
+<<
+/Type /Font
+/BaseFont /Times-Italic
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+20 0 obj
+<<
+/Type /Font
+/BaseFont /Times-BoldItalic
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+21 0 obj
+<<
+/Type /Font
+/BaseFont /ZapfDingbats
+/Subtype /Type1
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+22 0 obj
+<<
+/Type /Font
+/BaseFont /Symbol
+/Subtype /Type1
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+2 0 obj
+<<
+/ProcSet [/PDF /Text /ImageB /ImageC /ImageI]
+/Font <<
+/F1 9 0 R
+/F2 10 0 R
+/F3 11 0 R
+/F4 12 0 R
+/F5 13 0 R
+/F6 14 0 R
+/F7 15 0 R
+/F8 16 0 R
+/F9 17 0 R
+/F10 18 0 R
+/F11 19 0 R
+/F12 20 0 R
+/F13 21 0 R
+/F14 22 0 R
+>>
+/XObject <<
+>>
+>>
+endobj
+23 0 obj
+<<
+/Producer (jsPDF 4.2.1)
+/CreationDate (D:20261230195526-03'00')
+>>
+endobj
+24 0 obj
+<<
+/Type /Catalog
+/Pages 1 0 R
+/OpenAction [3 0 R /FitH null]
+/PageLayout /OneColumn
+>>
+endobj
+xref
+0 25
+0000000000 65535 f 
+0000016793 00000 n 
+0000018626 00000 n 
+0000000015 00000 n 
+0000000152 00000 n 
+0000007458 00000 n 
+0000007595 00000 n 
+0000014053 00000 n 
+0000014190 00000 n 
+0000016862 00000 n 
+0000016987 00000 n 
+0000017118 00000 n 
+0000017252 00000 n 
+0000017390 00000 n 
+0000017514 00000 n 
+0000017643 00000 n 
+0000017775 00000 n 
+0000017911 00000 n 
+0000018039 00000 n 
+0000018166 00000 n 
+0000018295 00000 n 
+0000018428 00000 n 
+0000018530 00000 n 
+0000018878 00000 n 
+0000018964 00000 n 
+trailer
+<<
+/Size 25
+/Root 24 0 R
+/Info 23 0 R
+/ID [ <AAA5956254C78F51B5B47D19C4239460> <AAA5956254C78F51B5B47D19C4239460> ]
+>>
+startxref
+19068
+%%EOF
