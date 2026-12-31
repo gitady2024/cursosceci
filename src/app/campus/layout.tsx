@@ -1,6 +1,6 @@
 import { Suspense } from 'react';
 import { CampusShell } from '@/components/CampusShell';
-import { getCampusContext } from '@/lib/campus-data';
+import { getCampusLayoutContext } from '@/lib/campus-data';
 
 async function AuthenticatedCampus({
   children,
@@ -14,7 +14,7 @@ async function AuthenticatedCampus({
     availableCohorts,
     notifications,
     pendingConsultationsCount,
-  } = await getCampusContext();
+  } = await getCampusLayoutContext();
 
   return (
     <CampusShell

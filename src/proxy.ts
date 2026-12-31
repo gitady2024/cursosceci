@@ -29,20 +29,19 @@ export async function proxy(request: NextRequest) {
     },
   });
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { data: claimsData } = await supabase.auth.getClaims();
+  const hasUser = Boolean(claimsData?.claims?.sub);
 
   const pathname = request.nextUrl.pathname;
 
-  if (!user && pathname.startsWith('/campus')) {
+  if (!hasUser && pathname.startsWith('/campus')) {
     const loginUrl = request.nextUrl.clone();
     loginUrl.pathname = '/login';
     loginUrl.searchParams.set('next', pathname);
     return NextResponse.redirect(loginUrl);
   }
 
-  if (user && (pathname === '/login' || pathname === '/inscripcion')) {
+  if (hasUser && (pathname === '/login' || pathname === '/inscripcion')) {
     const campusUrl = request.nextUrl.clone();
     campusUrl.pathname = '/campus';
     return NextResponse.redirect(campusUrl);

@@ -11,36 +11,34 @@ export const COHORT_COOKIE_NAME = 'campus_cohort_id';
 export const getCampusContext = cache(async function getCampusContext() {
   await connection();
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { data: claimsData } = await supabase.auth.getClaims();
+  const userId = claimsData?.claims?.sub;
 
-  if (!user) {
+  if (!userId) {
     redirect('/login');
   }
 
-  const [{ data: profile }, { data: notifications }] = await Promise.all([
-    supabase
-      .from('profiles')
-      .select('*')
-      .eq('id', user.id)
-      .single<Profile>(),
-    supabase
-      .from('notifications')
-      .select('*')
-      .eq('user_id', user.id)
-      .order('created_at', { ascending: false })
-      .limit(20)
-      .returns<Notification[]>(),
-  ]);
-
-  if (!profile) {
-    redirect('/login');
-  }
+  const user = {
+    id: userId,
+    email:
+      typeof claimsData?.claims?.email === 'string'
+        ? claimsData.claims.email
+        : undefined,
+  };
 
   const cookieStore = await cookies();
   const selectedCourseId = cookieStore.get(COURSE_COOKIE_NAME)?.value;
   const selectedCohortId = cookieStore.get(COHORT_COOKIE_NAME)?.value;
+
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('*')
+    .eq('id', userId)
+    .single<Profile>();
+
+  if (!profile) {
+    redirect('/login');
+  }
 
   let allCourseCohorts: Cohort[] = [];
   let availableCourses: Course[] = [];
@@ -64,7 +62,7 @@ export const getCampusContext = cache(async function getCampusContext() {
     const { data: myEnrollments } = await supabase
       .from('enrollments')
       .select('course_id, cohort_id')
-      .eq('user_id', user.id);
+      .eq('user_id', userId);
 
     const cohortIds = (myEnrollments ?? [])
       .map((e: { cohort_id: string | null }) => e.cohort_id)
@@ -139,25 +137,6 @@ export const getCampusContext = cache(async function getCampusContext() {
     availableCohorts[0] ??
     null;
 
-  let pendingConsultationsCount = 0;
-  if (
-    cohort &&
-    (profile.role === 'profesor' || profile.role === 'coordinacion')
-  ) {
-    let consultationsQuery = supabase
-      .from('consultations')
-      .select('id', { count: 'exact', head: true })
-      .eq('cohort_id', cohort.id)
-      .eq('status', 'abierta');
-
-    if (profile.role === 'profesor') {
-      consultationsQuery = consultationsQuery.eq('teacher_id', user.id);
-    }
-
-    const { count } = await consultationsQuery;
-    pendingConsultationsCount = count ?? 0;
-  }
-
   return {
     supabase,
     user,
@@ -165,7 +144,47 @@ export const getCampusContext = cache(async function getCampusContext() {
     course,
     cohort,
     availableCohorts,
-    notifications: notifications ?? [],
-    pendingConsultationsCount,
   };
 });
+
+export const getCampusLayoutContext = cache(
+  async function getCampusLayoutContext() {
+    const context = await getCampusContext();
+    const { supabase, user, profile, cohort } = context;
+
+    const needsPendingCount =
+      Boolean(cohort) &&
+      (profile.role === 'profesor' || profile.role === 'coordinacion');
+
+    let consultationsQuery = needsPendingCount
+      ? supabase
+          .from('consultations')
+          .select('id', { count: 'exact', head: true })
+          .eq('cohort_id', cohort!.id)
+          .eq('status', 'abierta')
+      : null;
+
+    if (consultationsQuery && profile.role === 'profesor') {
+      consultationsQuery = consultationsQuery.eq('teacher_id', user.id);
+    }
+
+    const [{ data: notifications }, consultationsResult] = await Promise.all([
+      supabase
+        .from('notifications')
+        .select('*')
+        .eq('user_id', user.id)
+        .order('created_at', { ascending: false })
+        .limit(20)
+        .returns<Notification[]>(),
+      consultationsQuery
+        ? consultationsQuery
+        : Promise.resolve({ count: 0 }),
+    ]);
+
+    return {
+      ...context,
+      notifications: notifications ?? [],
+      pendingConsultationsCount: consultationsResult.count ?? 0,
+    };
+  }
+);
