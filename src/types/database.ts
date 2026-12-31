@@ -5,6 +5,20 @@ export interface TeacherScheduleSlot {
   schedule: string;
 }
 
+export interface TeacherInvite {
+  id: string;
+  code: string;
+  course_id: string | null;
+  cohort_id: string | null;
+  label: string | null;
+  created_by: string | null;
+  used_by: string | null;
+  used_by_email: string | null;
+  used_at: string | null;
+  revoked_at: string | null;
+  created_at: string;
+}
+
 export interface Profile {
   id: string;
   full_name: string;

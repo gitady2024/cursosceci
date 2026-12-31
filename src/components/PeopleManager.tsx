@@ -14,10 +14,12 @@ import type {
   Profile,
   TeacherScheduleSlot,
 } from '@/types/database';
+import { TeacherInvitesPanel } from './TeacherInvitesPanel';
 import {
   Award,
   Calendar,
   GraduationCap,
+  KeyRound,
   Loader2,
   Plus,
   Shield,
@@ -63,6 +65,7 @@ export function PeopleManager({
   const [people, setPeople] = useState<Profile[]>(initialPeople);
   const [enrollments, setEnrollments] =
     useState<Enrollment[]>(initialEnrollments);
+  const [showInvites, setShowInvites] = useState(false);
   const [coordTab, setCoordTab] = useState<
     'coordinacion' | 'profesores' | 'alumnos'
   >('profesores');
@@ -353,15 +356,33 @@ export function PeopleManager({
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setShowAddTeacher((s) => !s)}
-          className="inline-flex items-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold px-4 py-2.5 text-sm cursor-pointer self-start"
-        >
-          <UserPlus className="w-4 h-4" />
-          Dar de alta Profesor
-        </button>
+        <div className="flex flex-wrap items-center gap-2 self-start">
+          <button
+            type="button"
+            onClick={() => setShowInvites((s) => !s)}
+            className="inline-flex items-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold px-4 py-2.5 text-sm cursor-pointer"
+          >
+            <KeyRound className="w-4 h-4" />
+            Códigos para Profesores
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setShowAddTeacher((s) => !s)}
+            className="inline-flex items-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold px-4 py-2.5 text-sm cursor-pointer"
+          >
+            <UserPlus className="w-4 h-4" />
+            Dar de alta Profesor
+          </button>
+        </div>
       </div>
+
+      {showInvites && (
+        <TeacherInvitesPanel
+          courseId={course?.id ?? null}
+          cohortId={cohortId}
+        />
+      )}
 
       {showAddTeacher && (
         <form
