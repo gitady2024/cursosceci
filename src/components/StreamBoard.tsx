@@ -140,8 +140,8 @@ export function StreamBoard({
     <div className="space-y-6">
       {/* Google Classroom-style Banner */}
       <div className="rounded-2xl bg-gradient-to-r from-blue-700 via-blue-600 to-indigo-700 text-white p-6 sm:p-8 shadow-sm">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-          <div>
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div className="min-w-0">
             <span className="inline-block px-2.5 py-0.5 rounded-full bg-white/20 text-xs font-semibold tracking-wide uppercase mb-2">
               {course?.code ?? 'EsencIA'} · Edición {course?.edition ?? '2027'}
             </span>
@@ -152,6 +152,34 @@ export function StreamBoard({
               {course?.description ??
                 'Bienvenido/a al Campus Virtual de Cursos Inteligencia Artificial.'}
             </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3 sm:gap-4 shrink-0">
+            <div className="flex flex-col items-start sm:items-center gap-1.5">
+              <span className="text-[11px] font-medium text-white/90 tracking-wide">
+                En convenio con
+              </span>
+              <div className="bg-white rounded-xl px-3.5 py-2 shadow-xs flex items-center justify-center">
+                <img
+                  src="/logo-eidos.png"
+                  alt="Eidos"
+                  className="h-8 sm:h-9 w-auto object-contain"
+                />
+              </div>
+            </div>
+
+            <div className="flex flex-col items-start sm:items-center gap-1.5">
+              <span className="text-[11px] font-medium text-white/90 tracking-wide">
+                Con el acompañamiento de
+              </span>
+              <div className="bg-white rounded-xl px-3.5 py-2 shadow-xs flex items-center justify-center">
+                <img
+                  src="/logo-google-org.png"
+                  alt="Google.org"
+                  className="h-8 sm:h-9 w-auto object-contain"
+                />
+              </div>
+            </div>
           </div>
         </div>
       </div>
