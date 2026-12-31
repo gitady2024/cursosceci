@@ -2,14 +2,53 @@
 
 :root {
   --background: #f8fafc;
-  --foreground: #0f172a;
+  --foreground: #1d252d;
+  --ceci-orange: #ff8200;
+  --ceci-red: #e03c31;
+  --ceci-yellow: #fbdd40;
+  --ceci-dark: #1d252d;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-ubuntu), system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
+
+  /* CECI Primary: PANTONE 151 C (#FF8200) */
+  --color-blue-50: #fff7ed;
+  --color-blue-100: #ffedd5;
+  --color-blue-200: #fed7aa;
+  --color-blue-300: #fdba74;
+  --color-blue-400: #fb923c;
+  --color-blue-500: #ff8200;
+  --color-blue-600: #ea6f00;
+  --color-blue-700: #c75700;
+  --color-blue-800: #9a4006;
+  --color-blue-900: #7c350a;
+  --color-blue-950: #431803;
+
+  /* CECI Secondary: PANTONE 179 C (#E03C31) */
+  --color-indigo-50: #fef2f1;
+  --color-indigo-100: #fde3e1;
+  --color-indigo-200: #fccbc7;
+  --color-indigo-300: #f9a59f;
+  --color-indigo-400: #f27067;
+  --color-indigo-500: #e03c31;
+  --color-indigo-600: #c92d22;
+  --color-indigo-700: #a8231a;
+  --color-indigo-800: #8b2019;
+  --color-indigo-900: #74211b;
+  --color-indigo-950: #3f0c09;
+
+  /* CECI Accent: PANTONE 114 C (#FBDD40) */
+  --color-amber-300: #fde76b;
+  --color-amber-400: #fbdd40;
+  --color-amber-500: #eab815;
+
+  /* CECI Dark: PANTONE 433 C (#1D252D) */
+  --color-slate-900: #1d252d;
+  --color-slate-950: #12171d;
 }
 
 body {
