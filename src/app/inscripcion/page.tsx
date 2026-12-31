@@ -351,12 +351,14 @@ export default function InscripcionPage() {
 
   return (
     <div className="min-h-screen flex flex-col items-center bg-slate-50 px-4 py-10">
-      <Link href="/" className="flex items-center gap-3 mb-6">
-        <div className="w-11 h-11 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-sm">
-          <GraduationCap className="w-6 h-6" />
-        </div>
-        <div>
-          <span className="font-bold text-slate-900 text-lg block leading-tight">
+      <Link href="/" className="flex items-center gap-3 mb-6 bg-white rounded-2xl border border-slate-200 px-4 py-2.5 shadow-2xs">
+        <img
+          src="/logo-ceci.png"
+          alt="CECI San Juan"
+          className="h-10 w-auto object-contain shrink-0"
+        />
+        <div className="border-l border-slate-200 pl-3">
+          <span className="font-bold text-slate-900 text-base block leading-tight">
             Cursos Inteligencia Artificial
           </span>
           <span className="text-xs text-slate-500">

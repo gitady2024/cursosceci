@@ -144,10 +144,12 @@ export function CampusShell({
       <header className="sticky top-0 z-30 bg-white border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <Link href="/campus" className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-xs">
-              <GraduationCap className="w-5 h-5" />
-            </div>
-            <div className="min-w-0">
+            <img
+              src="/logo-ceci.png"
+              alt="CECI San Juan"
+              className="h-9 sm:h-10 w-auto object-contain shrink-0"
+            />
+            <div className="min-w-0 border-l border-slate-200 pl-3">
               <span className="font-bold text-slate-900 text-sm sm:text-base block truncate">
                 {course?.title ?? 'Alfabetización en Inteligencia Artificial'}
               </span>

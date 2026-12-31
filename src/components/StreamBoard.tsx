@@ -143,7 +143,7 @@ export function StreamBoard({
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
             <span className="inline-block px-2.5 py-0.5 rounded-full bg-white/20 text-xs font-semibold tracking-wide uppercase mb-2">
-              {course?.code ?? 'EsencIA'} · Edición {course?.edition ?? '2026'}
+              {course?.code ?? 'EsencIA'} · Edición {course?.edition ?? '2027'}
             </span>
             <h1 className="text-2xl sm:text-3xl font-bold">
               {course?.title ?? 'Alfabetización en Inteligencia Artificial'}

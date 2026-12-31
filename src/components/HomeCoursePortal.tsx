@@ -125,15 +125,17 @@ export function HomeCoursePortal({
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-sm">
-              <GraduationCap className="w-6 h-6" />
-            </div>
-            <div>
-              <span className="font-bold text-slate-900 text-base sm:text-lg block leading-tight">
+            <img
+              src="/logo-ceci.png"
+              alt="CECI San Juan"
+              className="h-10 sm:h-11 w-auto object-contain shrink-0"
+            />
+            <div className="border-l border-slate-200 pl-3">
+              <span className="font-bold text-slate-900 text-sm sm:text-base block leading-tight">
                 Sistema de Gestión de Cursos
               </span>
               <span className="text-xs text-slate-500 block">
-                Campus Virtual
+                Campus Virtual · EsencIA
               </span>
             </div>
           </div>
