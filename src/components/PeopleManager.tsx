@@ -80,6 +80,7 @@ export function PeopleManager({
   ]);
   const [saving, setSaving] = useState(false);
   const [assigningId, setAssigningId] = useState<string | null>(null);
+  const [roleUpdatingId, setRoleUpdatingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const coordinators = people.filter((p) => p.role === 'coordinacion');
@@ -158,6 +159,104 @@ export function PeopleManager({
       );
     }
     setAssigningId(null);
+  }
+
+  async function handleUpdateRole(
+    person: Profile,
+    nextRole: 'coordinacion' | 'profesor' | 'alumno'
+  ) {
+    if (person.id === profile.id && nextRole !== 'coordinacion') {
+      return;
+    }
+
+    const confirmMsg =
+      nextRole === 'coordinacion'
+        ? `¿Promover a ${person.full_name} a Coordinación? Tendrá acceso administrativo total al campus.`
+        : `¿Quitar el rol de Coordinación a ${person.full_name}? Pasará a ser Profesor/a.`;
+
+    if (!window.confirm(confirmMsg)) {
+      return;
+    }
+
+    setRoleUpdatingId(person.id);
+    const supabase = createClient();
+    const { error: updateErr } = await supabase
+      .from('profiles')
+      .update({ role: nextRole })
+      .eq('id', person.id);
+
+    if (!updateErr) {
+      setPeople((prev) =>
+        prev.map((p) => (p.id === person.id ? { ...p, role: nextRole } : p))
+      );
+    }
+    setRoleUpdatingId(null);
+  }
+
+  async function handleRemoveTeacher(teacher: Profile) {
+    const assignedCount = students.filter(
+      (s) => s.assigned_teacher_id === teacher.id
+    ).length;
+
+    const confirmMsg =
+      `¿Dar de baja a ${teacher.full_name} como profesor?` +
+      (assignedCount > 0
+        ? ` Se desafectarán ${assignedCount} alumno(s) que tenía asignados (quedarán sin profesor).`
+        : '') +
+      ' Pasará al rol de Alumno y perderá el acceso docente.';
+
+    if (!window.confirm(confirmMsg)) {
+      return;
+    }
+
+    setRoleUpdatingId(teacher.id);
+    const supabase = createClient();
+
+    await Promise.all([
+      supabase
+        .from('profiles')
+        .update({ assigned_teacher_id: null })
+        .eq('assigned_teacher_id', teacher.id),
+      supabase
+        .from('enrollments')
+        .update({ assigned_teacher_id: null })
+        .eq('assigned_teacher_id', teacher.id),
+      supabase
+        .from('enrollments')
+        .delete()
+        .eq('user_id', teacher.id)
+        .eq('role', 'profesor'),
+    ]);
+
+    const { error: roleErr } = await supabase
+      .from('profiles')
+      .update({ role: 'alumno', teaching_schedule: null })
+      .eq('id', teacher.id);
+
+    if (!roleErr) {
+      setPeople((prev) =>
+        prev.map((p) => {
+          if (p.id === teacher.id) {
+            return { ...p, role: 'alumno', teaching_schedule: null };
+          }
+          if (p.assigned_teacher_id === teacher.id) {
+            return { ...p, assigned_teacher_id: null };
+          }
+          return p;
+        })
+      );
+      setEnrollments((prev) =>
+        prev
+          .filter((e) => !(e.user_id === teacher.id && e.role === 'profesor'))
+          .map((e) =>
+            e.assigned_teacher_id === teacher.id
+              ? { ...e, assigned_teacher_id: null }
+              : e
+          )
+      );
+    }
+
+    setRoleUpdatingId(null);
   }
 
   async function handleToggleAttendance(
@@ -662,9 +761,21 @@ export function PeopleManager({
                   </p>
                   <p className="text-xs text-slate-500">{person.email}</p>
                 </div>
-                <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-800">
-                  Coordinación
-                </span>
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-800">
+                    Coordinación
+                  </span>
+                  {person.id !== profile.id && (
+                    <button
+                      type="button"
+                      disabled={roleUpdatingId === person.id}
+                      onClick={() => handleUpdateRole(person, 'profesor')}
+                      className="text-xs font-medium text-slate-600 hover:text-red-600 border border-slate-200 hover:border-red-200 rounded-lg px-2.5 py-1 transition-colors cursor-pointer disabled:opacity-50"
+                    >
+                      Quitar Coordinación
+                    </button>
+                  )}
+                </div>
               </div>
             ))}
           </div>
@@ -713,9 +824,27 @@ export function PeopleManager({
                         </p>
                       )}
                   </div>
-                  <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-800">
-                    Profesor/a
-                  </span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-800">
+                      Profesor/a
+                    </span>
+                    <button
+                      type="button"
+                      disabled={roleUpdatingId === person.id}
+                      onClick={() => handleUpdateRole(person, 'coordinacion')}
+                      className="text-xs font-medium text-purple-700 bg-purple-50 hover:bg-purple-100 border border-purple-200 rounded-lg px-2.5 py-1 transition-colors cursor-pointer disabled:opacity-50"
+                    >
+                      Promover a Coordinación
+                    </button>
+                    <button
+                      type="button"
+                      disabled={roleUpdatingId === person.id}
+                      onClick={() => handleRemoveTeacher(person)}
+                      className="text-xs font-medium text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg px-2.5 py-1 transition-colors cursor-pointer disabled:opacity-50"
+                    >
+                      Dar de baja
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -849,6 +978,16 @@ export function PeopleManager({
                         </option>
                       ))}
                     </select>
+
+                    <button
+                      type="button"
+                      disabled={roleUpdatingId === student.id}
+                      onClick={() => handleUpdateRole(student, 'coordinacion')}
+                      className="text-xs font-medium text-purple-700 bg-purple-50 hover:bg-purple-100 border border-purple-200 rounded-lg px-2.5 py-1.5 transition-colors cursor-pointer disabled:opacity-50"
+                      title="Promover este usuario a Coordinación"
+                    >
+                      Promover a Coordinación
+                    </button>
                   </div>
                 </div>
               );
