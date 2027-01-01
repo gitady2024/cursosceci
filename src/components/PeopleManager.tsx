@@ -1250,14 +1250,14 @@ export function PeopleManager({
                         : 'Sin límite'}
                     </span>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
                     <input
                       type="number"
                       min={1}
                       value={cohortCapInput}
                       onChange={(e) => setCohortCapInput(e.target.value)}
                       placeholder="Ej: 25 (vacío = sin tope)"
-                      className="w-44 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                      className="flex-1 min-w-0 sm:w-44 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
                     />
                     <button
                       type="button"
@@ -1578,7 +1578,7 @@ export function PeopleManager({
                     aria-label="Profesor destino para alumnos seleccionados"
                     value={bulkTeacherId}
                     onChange={(e) => setBulkTeacherId(e.target.value)}
-                    className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs text-slate-700"
+                    className="max-w-full sm:max-w-xs rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs text-slate-700"
                   >
                     <option value="">Sin profesor asignado</option>
                     {teachers.map((t) => (
@@ -1624,13 +1624,13 @@ export function PeopleManager({
               return (
                 <div
                   key={student.id}
-                  className={`px-6 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
+                  className={`px-4 sm:px-6 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
                     selectedStudentIds.includes(student.id)
                       ? 'bg-blue-50/40'
                       : ''
                   }`}
                 >
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
                     <input
                       type="checkbox"
                       aria-label={`Seleccionar a ${student.full_name}`}
@@ -1641,11 +1641,11 @@ export function PeopleManager({
                     <div className="w-8 h-8 rounded-full bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
                       <GraduationCap className="w-4 h-4" />
                     </div>
-                    <div>
-                      <p className="font-medium text-sm text-slate-900">
+                    <div className="min-w-0">
+                      <p className="font-medium text-sm text-slate-900 truncate">
                         {student.full_name}
                       </p>
-                      <p className="text-xs text-slate-500">
+                      <p className="text-xs text-slate-500 break-all">
                         {student.email}
                         {student.dni ? ` · DNI ${student.dni}` : ''}
                         {student.phone ? ` · Tel ${student.phone}` : ''}

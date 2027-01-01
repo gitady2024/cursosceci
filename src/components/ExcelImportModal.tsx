@@ -370,7 +370,7 @@ export function ExcelImportModal({
                 </button>
               </div>
 
-              <div className="max-h-64 overflow-y-auto border border-slate-200 rounded-xl">
+              <div className="max-h-64 overflow-x-auto overflow-y-auto border border-slate-200 rounded-xl">
                 <table className="w-full text-left text-xs">
                   <thead className="bg-slate-50 border-b border-slate-200 text-slate-600">
                     <tr>
@@ -576,7 +576,7 @@ export function ExcelImportModal({
                       </span>
                     )}
                   </div>
-                  <div className="max-h-48 overflow-y-auto border border-slate-200 rounded-xl">
+                  <div className="max-h-48 overflow-x-auto overflow-y-auto border border-slate-200 rounded-xl">
                     <table className="w-full text-left text-xs">
                       <thead className="bg-slate-50 border-b border-slate-200 text-slate-600">
                         <tr>

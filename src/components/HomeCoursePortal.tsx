@@ -123,24 +123,24 @@ export function HomeCoursePortal({
     <div className="min-h-screen flex flex-col bg-slate-50">
       {/* Top Bar */}
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
+        <div className="max-w-6xl mx-auto px-3 sm:px-6 min-h-16 py-2 flex items-center justify-between gap-2 sm:gap-4">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <img
               src="/logo-ceci.png"
               alt="CECI San Juan"
-              className="h-12 sm:h-14 w-auto object-contain shrink-0"
+              className="h-9 sm:h-14 w-auto object-contain shrink-0"
             />
-            <div className="border-l border-slate-200 pl-3">
-              <span className="font-bold text-slate-900 text-sm sm:text-base block leading-tight">
+            <div className="border-l border-slate-200 pl-2 sm:pl-3 min-w-0">
+              <span className="font-bold text-slate-900 text-xs sm:text-base block leading-tight truncate">
                 Sistema de Gestión de Cursos
               </span>
-              <span className="text-xs text-slate-500 block">
+              <span className="text-[11px] sm:text-xs text-slate-500 block truncate">
                 Campus Virtual
               </span>
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
             {profile ? (
               <>
                 <div className="hidden sm:block text-right">
@@ -168,13 +168,13 @@ export function HomeCoursePortal({
               <>
                 <Link
                   href="/login"
-                  className="px-4 py-2 text-sm font-medium text-slate-700 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors"
+                  className="px-2.5 py-1.5 sm:px-4 sm:py-2 text-xs sm:text-sm font-medium text-slate-700 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors whitespace-nowrap"
                 >
                   Ingresar
                 </Link>
                 <Link
                   href="/inscripcion"
-                  className="px-4 py-2 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-sm transition-colors"
+                  className="px-3 py-1.5 sm:px-4 sm:py-2 text-xs sm:text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-sm transition-colors whitespace-nowrap"
                 >
                   Inscribirme
                 </Link>

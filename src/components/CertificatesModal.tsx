@@ -484,7 +484,7 @@ export function CertificatesModal({
                   </label>
                 )}
 
-                <div className="max-h-64 overflow-y-auto border border-slate-200 rounded-xl">
+                <div className="max-h-64 overflow-x-auto overflow-y-auto border border-slate-200 rounded-xl">
                   <table className="w-full text-left text-xs">
                     <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 sticky top-0">
                       <tr>
@@ -557,11 +557,11 @@ export function CertificatesModal({
           )}
         </div>
 
-        <div className="px-6 py-4 border-t border-slate-100 flex items-center justify-between gap-3">
-          <span className="text-xs text-slate-500">
+        <div className="px-4 sm:px-6 py-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <span className="text-xs text-slate-500 truncate">
             Carpeta Drive: <strong>Certificados {cohortName ?? ''}</strong>
           </span>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center justify-end gap-2">
             <button
               type="button"
               onClick={onClose}
