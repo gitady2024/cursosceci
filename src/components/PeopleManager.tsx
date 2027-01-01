@@ -68,6 +68,7 @@ export function PeopleManager({
   initialPeople,
   initialEnrollments = [],
   attempts,
+  surveyCompletedStudentIds = [],
 }: {
   profile: Profile;
   course: Course | null;
@@ -78,8 +79,10 @@ export function PeopleManager({
   initialPeople: Profile[];
   initialEnrollments?: Enrollment[];
   attempts: ExamAttempt[];
+  surveyCompletedStudentIds?: string[];
 }) {
   const router = useRouter();
+  const surveyCompletedSet = new Set(surveyCompletedStudentIds);
   const isTeacher = profile.role === 'profesor';
   const isStudent = profile.role === 'alumno';
 
@@ -1706,12 +1709,41 @@ export function PeopleManager({
                       );
                     })()}
 
-                    {bestScore !== null && (
-                      <span className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">
-                        <Award className="w-3.5 h-3.5 text-amber-600" />
-                        Mejor examen: {bestScore}%
-                      </span>
-                    )}
+                    {(() => {
+                      const examPassed = studentAttempts.some((a) => a.passed);
+                      const surveyDone = surveyCompletedSet.has(student.id);
+                      return (
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span
+                            className={`inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full ${
+                              examPassed
+                                ? 'bg-emerald-100 text-emerald-800'
+                                : bestScore !== null
+                                  ? 'bg-red-100 text-red-800'
+                                  : 'bg-slate-100 text-slate-600'
+                            }`}
+                          >
+                            <Award className="w-3.5 h-3.5 shrink-0" />
+                            {examPassed
+                              ? `Evaluación: Aprobada (${bestScore}%)`
+                              : bestScore !== null
+                                ? `Evaluación: Desaprobada (${bestScore}%)`
+                                : 'Evaluación: Pendiente'}
+                          </span>
+                          <span
+                            className={`inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full ${
+                              surveyDone
+                                ? 'bg-emerald-100 text-emerald-800'
+                                : 'bg-slate-100 text-slate-600'
+                            }`}
+                          >
+                            {surveyDone
+                              ? 'Encuesta: Completa'
+                              : 'Encuesta: Pendiente'}
+                          </span>
+                        </div>
+                      );
+                    })()}
 
                     <select
                       aria-label={`Profesor asignado para ${student.full_name}`}

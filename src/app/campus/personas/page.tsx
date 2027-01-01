@@ -16,6 +16,7 @@ async function PersonasContent() {
   let attempts: ExamAttempt[] = [];
   let enrollments: Enrollment[] = [];
   let cohortTeachers: CohortTeacher[] = [];
+  let surveyCompletedStudentIds: string[] = [];
 
   if (profile.role === 'coordinacion') {
     const [
@@ -23,6 +24,7 @@ async function PersonasContent() {
       { data: attemptsData },
       { data: enrollmentsData },
       { data: ctData },
+      { data: surveysData },
     ] = await Promise.all([
       supabase
         .from('profiles')
@@ -47,7 +49,26 @@ async function PersonasContent() {
             .eq('cohort_id', cohort.id)
             .returns<CohortTeacher[]>()
         : Promise.resolve({ data: [] as CohortTeacher[] }),
+      course
+        ? supabase
+            .from('surveys')
+            .select('id')
+            .eq('course_id', course.id)
+            .returns<Array<{ id: string }>>()
+        : Promise.resolve({ data: [] as Array<{ id: string }> }),
     ]);
+
+    const surveyIds = (surveysData ?? []).map((s) => s.id);
+    if (surveyIds.length > 0) {
+      const { data: subsData } = await supabase
+        .from('survey_submissions')
+        .select('user_id')
+        .in('survey_id', surveyIds)
+        .returns<Array<{ user_id: string }>>();
+      surveyCompletedStudentIds = Array.from(
+        new Set((subsData ?? []).map((s) => s.user_id))
+      );
+    }
 
     enrollments = enrollmentsData ?? [];
     cohortTeachers = ctData ?? [];
@@ -116,6 +137,7 @@ async function PersonasContent() {
       initialPeople={initialPeople}
       initialEnrollments={enrollments}
       attempts={attempts}
+      surveyCompletedStudentIds={surveyCompletedStudentIds}
     />
   );
 }
