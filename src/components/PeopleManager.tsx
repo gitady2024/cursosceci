@@ -757,6 +757,22 @@ export function PeopleManager({
         />
       )}
 
+      {error && !showAddTeacher && (
+        <div className="rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-xs sm:text-sm text-red-700 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 text-red-600 shrink-0" />
+            <span>{error}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setError(null)}
+            className="text-xs font-semibold text-red-700 hover:underline cursor-pointer"
+          >
+            Ocultar
+          </button>
+        </div>
+      )}
+
       {actionMessage && (
         <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-xs sm:text-sm text-emerald-800 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
