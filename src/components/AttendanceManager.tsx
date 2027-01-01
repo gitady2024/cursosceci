@@ -63,6 +63,7 @@ export function AttendanceManager({
   const [submissions, setSubmissions] =
     useState<AttendanceSubmission[]>(initialSubmissions);
   const [search, setSearch] = useState('');
+  const [selectedTeacherId, setSelectedTeacherId] = useState<string>('all');
   const [savingKey, setSavingKey] = useState<string | null>(null);
   const [togglingClass, setTogglingClass] = useState<1 | 2 | null>(null);
 
@@ -528,7 +529,18 @@ export function AttendanceManager({
 
   // Vista para Coordinación y Profesores
   const query = search.trim().toLowerCase();
+  const hasUnassigned = students.some((s) => !s.assigned_teacher_id);
+  const sortedTeachers = [...teachers].sort((a, b) =>
+    a.full_name.localeCompare(b.full_name, 'es')
+  );
+
   const filteredStudents = students.filter((s) => {
+    if (selectedTeacherId === 'unassigned') {
+      if (s.assigned_teacher_id) return false;
+    } else if (selectedTeacherId !== 'all') {
+      if (s.assigned_teacher_id !== selectedTeacherId) return false;
+    }
+
     if (!query) return true;
     const teacherNameStr = s.assigned_teacher_id
       ? (teacherById.get(s.assigned_teacher_id)?.full_name ?? '').toLowerCase()
@@ -541,10 +553,10 @@ export function AttendanceManager({
     );
   });
 
-  const c1Count = students.filter(
+  const c1Count = filteredStudents.filter(
     (s) => enrollmentByUserId.get(s.id)?.class_1_attended
   ).length;
-  const c2Count = students.filter(
+  const c2Count = filteredStudents.filter(
     (s) => enrollmentByUserId.get(s.id)?.class_2_attended
   ).length;
 
@@ -562,10 +574,10 @@ export function AttendanceManager({
 
         <div className="flex items-center gap-3 text-xs font-semibold">
           <span className="px-3 py-1.5 rounded-xl bg-blue-50 text-blue-800 border border-blue-200">
-            Clase 1: {c1Count}/{students.length}
+            Clase 1: {c1Count}/{filteredStudents.length}
           </span>
           <span className="px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-800 border border-indigo-200">
-            Clase 2: {c2Count}/{students.length}
+            Clase 2: {c2Count}/{filteredStudents.length}
           </span>
         </div>
       </div>
@@ -614,15 +626,44 @@ export function AttendanceManager({
         </div>
       )}
 
-      <div className="relative max-w-md">
-        <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-        <input
-          type="text"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Buscar por alumno, DNI, email o profesor..."
-          className="w-full rounded-xl border border-slate-300 bg-white pl-10 pr-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-        />
+      <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+        <div className="relative flex-1 max-w-md">
+          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Buscar por alumno, DNI, email o profesor..."
+            className="w-full rounded-xl border border-slate-300 bg-white pl-10 pr-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+          />
+        </div>
+
+        <select
+          aria-label="Filtrar alumnos por profesor"
+          value={selectedTeacherId}
+          onChange={(e) => setSelectedTeacherId(e.target.value)}
+          className="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500 sm:w-64"
+        >
+          <option value="all">
+            Todos los profesores ({students.length})
+          </option>
+          {sortedTeachers.map((t) => {
+            const count = students.filter(
+              (s) => s.assigned_teacher_id === t.id
+            ).length;
+            return (
+              <option key={t.id} value={t.id}>
+                {t.full_name} ({count})
+              </option>
+            );
+          })}
+          {hasUnassigned && (
+            <option value="unassigned">
+              Sin profesor asignado (
+              {students.filter((s) => !s.assigned_teacher_id).length})
+            </option>
+          )}
+        </select>
       </div>
 
       <section className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
