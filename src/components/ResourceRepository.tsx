@@ -23,6 +23,7 @@ import {
   FileSpreadsheet,
   FileText,
   FolderPlus,
+  Globe,
   Image as ImageIcon,
   Link2,
   Loader2,
@@ -68,40 +69,94 @@ function parseUnlockAt(
 
 function LinkThumbnail({ url, title }: { url: string; title: string }) {
   const [imageUrl, setImageUrl] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
+  const [faviconFailed, setFaviconFailed] = useState(false);
+
+  const hostname = useMemo(() => {
+    try {
+      return new URL(url).hostname.replace(/^www\./, '');
+    } catch {
+      return '';
+    }
+  }, [url]);
 
   useEffect(() => {
     let cancelled = false;
+    setLoading(true);
+    setFailed(false);
+    setImageUrl(null);
+
     fetch(`/api/link-preview?url=${encodeURIComponent(url)}`)
       .then((r) => r.json())
       .then((data: { image?: string | null }) => {
-        if (!cancelled && data.image) {
-          setImageUrl(data.image);
+        if (!cancelled) {
+          if (data.image) setImageUrl(data.image);
+          setLoading(false);
         }
       })
-      .catch(() => {});
+      .catch(() => {
+        if (!cancelled) setLoading(false);
+      });
 
     return () => {
       cancelled = true;
     };
   }, [url]);
 
-  if (!imageUrl || failed) return null;
+  if (loading) {
+    return (
+      <div className="mt-3 h-40 rounded-xl border border-slate-200 bg-slate-100 animate-pulse" />
+    );
+  }
+
+  if (imageUrl && !failed) {
+    return (
+      <a
+        href={url}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="block mt-3 overflow-hidden rounded-xl border border-slate-200 bg-slate-100"
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={imageUrl}
+          alt={`Vista previa de ${title}`}
+          onError={() => setFailed(true)}
+          className="w-full h-40 object-cover hover:scale-[1.01] transition-transform"
+        />
+      </a>
+    );
+  }
 
   return (
     <a
       href={url}
       target="_blank"
       rel="noopener noreferrer"
-      className="block mt-3 overflow-hidden rounded-xl border border-slate-200 bg-slate-100"
+      className="mt-3 h-40 rounded-xl border border-blue-100 bg-gradient-to-br from-blue-50 via-sky-50 to-indigo-50 flex flex-col items-center justify-center gap-2 px-4 text-center hover:brightness-[0.98] transition"
     >
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={imageUrl}
-        alt={`Vista previa de ${title}`}
-        onError={() => setFailed(true)}
-        className="w-full h-40 object-cover hover:scale-[1.01] transition-transform"
-      />
+      <div className="w-11 h-11 rounded-xl bg-white border border-blue-100 shadow-xs flex items-center justify-center overflow-hidden">
+        {hostname && !faviconFailed ? (
+          /* eslint-disable-next-line @next/next/no-img-element */
+          <img
+            src={`https://www.google.com/s2/favicons?domain=${encodeURIComponent(hostname)}&sz=64`}
+            alt={hostname}
+            onError={() => setFaviconFailed(true)}
+            className="w-6 h-6 object-contain"
+          />
+        ) : (
+          <Globe className="w-5 h-5 text-blue-600" />
+        )}
+      </div>
+      <div className="min-w-0 max-w-full">
+        <span className="text-[10px] font-bold uppercase tracking-wider text-blue-700 block truncate">
+          {hostname || 'Enlace externo'}
+        </span>
+        <span className="text-xs font-medium text-slate-700 line-clamp-1 block mt-0.5">
+          {title}
+        </span>
+      </div>
     </a>
   );
 }

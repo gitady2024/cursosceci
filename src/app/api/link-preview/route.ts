@@ -37,10 +37,11 @@ function isBlockedHost(hostname: string): boolean {
 
 function extractMetaImage(html: string, baseUrl: string): string | null {
   const patterns = [
-    /<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i,
-    /<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']/i,
+    /<meta[^>]+property=["']og:image(?::secure_url)?["'][^>]+content=["']([^"']+)["']/i,
+    /<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image(?::secure_url)?["']/i,
     /<meta[^>]+name=["']twitter:image(?::src)?["'][^>]+content=["']([^"']+)["']/i,
     /<meta[^>]+content=["']([^"']+)["'][^>]+name=["']twitter:image(?::src)?["']/i,
+    /<link[^>]+rel=["']image_src["'][^>]+href=["']([^"']+)["']/i,
   ];
 
   for (const regex of patterns) {
@@ -85,11 +86,16 @@ export async function GET(request: Request) {
     });
   }
 
-  if (parsed.hostname.includes('drive.google.com')) {
-    const driveMatch = parsed.pathname.match(/\/file\/d\/([^/]+)/);
-    if (driveMatch?.[1]) {
+  if (
+    parsed.hostname.includes('drive.google.com') ||
+    parsed.hostname.includes('docs.google.com')
+  ) {
+    const driveMatch = parsed.pathname.match(/\/(?:file|document|presentation|spreadsheets)\/d\/([^/]+)/);
+    const idParam = parsed.searchParams.get('id');
+    const fileId = driveMatch?.[1] ?? idParam;
+    if (fileId) {
       return NextResponse.json({
-        image: `https://drive.google.com/thumbnail?id=${driveMatch[1]}&sz=w800`,
+        image: `https://drive.google.com/thumbnail?id=${fileId}&sz=w800`,
       });
     }
   }
@@ -98,8 +104,10 @@ export async function GET(request: Request) {
     const res = await fetch(parsed.toString(), {
       signal: AbortSignal.timeout(3500),
       headers: {
-        'User-Agent': 'Mozilla/5.0 (compatible; CampusIA/1.0)',
+        'User-Agent':
+          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
         Accept: 'text/html,application/xhtml+xml',
+        'Accept-Language': 'es-AR,es;q=0.9,en;q=0.8',
       },
     });
 
