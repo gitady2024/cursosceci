@@ -1338,7 +1338,7 @@ export function ClassworkManager({
                       {mod.teacher && (
                         <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 font-medium">
                           <User className="w-3.5 h-3.5" />
-                          {mod.teacher.full_name}
+                          Profesor/a: {mod.teacher.full_name}
                         </span>
                       )}
                       {canCreate && mod.workspace_rooms && (
