@@ -58,22 +58,23 @@ export function generateCertificatePdfBuffer({
   const dataUri = `data:image/${imageFormat === 'PNG' ? 'png' : 'jpeg'};base64,${imageBase64}`;
   doc.addImage(dataUri, imageFormat, 0, 0, pageW, pageH);
 
-  const clampedY = Math.min(90, Math.max(10, Number(textYPercent) || 37.5));
+  const clampedY = Math.min(90, Math.max(10, Number(textYPercent) || 44.5));
   const yMm = (clampedY / 100) * pageH;
+  const safeFontSize = Math.min(48, Math.max(10, Number(fontSize) || 19));
 
   if (coverPlaceholder) {
-    const boxHeight = Math.max(10, fontSize * 0.48);
+    const boxHeight = Math.max(7.5, safeFontSize * 0.42);
     doc.setFillColor(255, 255, 255);
-    doc.rect(35, yMm - boxHeight * 0.72, pageW - 70, boxHeight, 'F');
+    doc.rect(35, yMm - boxHeight / 2, pageW - 70, boxHeight, 'F');
   }
 
   const [r, g, b] = hexToRgb(textColor);
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(Math.min(48, Math.max(10, Number(fontSize) || 22)));
+  doc.setFontSize(safeFontSize);
   doc.setTextColor(r, g, b);
 
   const line = renderCertificateText(textTemplate, studentName, studentDni);
-  doc.text(line, pageW / 2, yMm, { align: 'center' });
+  doc.text(line, pageW / 2, yMm, { align: 'center', baseline: 'middle' });
 
   return Buffer.from(doc.output('arraybuffer'));
 }

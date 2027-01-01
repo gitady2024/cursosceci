@@ -54,10 +54,11 @@ export function CertificatesModal({
   const [textTemplate, setTextTemplate] = useState(
     '<<Nombre Completo>> , DNI <<DNI>>'
   );
-  const [textYPercent, setTextYPercent] = useState(37.5);
-  const [fontSize, setFontSize] = useState(22);
+  const [textYPercent, setTextYPercent] = useState(44.5);
+  const [fontSize, setFontSize] = useState(19);
   const [textColor, setTextColor] = useState('#5b84b1');
   const [coverPlaceholder, setCoverPlaceholder] = useState(true);
+  const [isDraggingPreview, setIsDraggingPreview] = useState(false);
   const [savingTemplate, setSavingTemplate] = useState(false);
   const [templateSavedMsg, setTemplateSavedMsg] = useState<string | null>(null);
 
@@ -94,8 +95,8 @@ export function CertificatesModal({
           setTextTemplate(
             d.template.text_template ?? '<<Nombre Completo>> , DNI <<DNI>>'
           );
-          setTextYPercent(Number(d.template.text_y_percent ?? 37.5));
-          setFontSize(Number(d.template.font_size ?? 22));
+          setTextYPercent(Number(d.template.text_y_percent ?? 44.5));
+          setFontSize(Number(d.template.font_size ?? 19));
           setTextColor(d.template.text_color ?? '#5b84b1');
           setCoverPlaceholder(Boolean(d.template.cover_placeholder ?? true));
         }
@@ -108,7 +109,17 @@ export function CertificatesModal({
         }
       });
 
-    return () => {
+    function updatePositionFromPointer(
+    e: React.PointerEvent<HTMLDivElement>
+  ) {
+    const rect = e.currentTarget.getBoundingClientRect();
+    if (!rect.height) return;
+    const rawPct = ((e.clientY - rect.top) / rect.height) * 100;
+    const clamped = Math.round(Math.min(88, Math.max(12, rawPct)) * 2) / 2;
+    setTextYPercent(clamped);
+  }
+
+  return () => {
       cancelled = true;
     };
   }, [open, cohortId]);
@@ -215,6 +226,16 @@ export function CertificatesModal({
     } finally {
       setIssuing(false);
     }
+  }
+
+  function updatePositionFromPointer(
+    e: React.PointerEvent<HTMLDivElement>
+  ) {
+    const rect = e.currentTarget.getBoundingClientRect();
+    if (!rect.height) return;
+    const rawPct = ((e.clientY - rect.top) / rect.height) * 100;
+    const clamped = Math.round(Math.min(88, Math.max(12, rawPct)) * 2) / 2;
+    setTextYPercent(clamped);
   }
 
   return (
@@ -330,25 +351,47 @@ export function CertificatesModal({
 
                 {previewImageSrc ? (
                   <div className="grid grid-cols-1 lg:grid-cols-[1.3fr_1fr] gap-4 items-start">
-                    <div className="relative w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-100">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={previewImageSrc}
-                        alt="Vista previa del certificado"
-                        className="w-full h-auto block"
-                      />
+                    <div className="space-y-1.5">
                       <div
-                        style={{
-                          top: `${textYPercent}%`,
-                          color: textColor,
-                          fontSize: `${Math.max(10, Math.round(fontSize * 0.65))}px`,
+                        onPointerDown={(e) => {
+                          setIsDraggingPreview(true);
+                          e.currentTarget.setPointerCapture(e.pointerId);
+                          updatePositionFromPointer(e);
                         }}
-                        className={`absolute left-1/2 -translate-x-1/2 -translate-y-1/2 w-[82%] text-center font-bold whitespace-nowrap overflow-hidden text-ellipsis px-2 py-0.5 ${
-                          coverPlaceholder ? 'bg-white' : ''
-                        }`}
+                        onPointerMove={(e) => {
+                          if (isDraggingPreview) {
+                            updatePositionFromPointer(e);
+                          }
+                        }}
+                        onPointerUp={() => setIsDraggingPreview(false)}
+                        onPointerCancel={() => setIsDraggingPreview(false)}
+                        className="relative w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-100 select-none cursor-ns-resize touch-none"
                       >
-                        {sampleText}
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={previewImageSrc}
+                          alt="Vista previa del certificado"
+                          draggable={false}
+                          className="w-full h-auto block pointer-events-none"
+                        />
+                        <div
+                          style={{
+                            top: `${textYPercent}%`,
+                            color: textColor,
+                            fontSize: `${Math.max(10, Math.round(fontSize * 0.65))}px`,
+                          }}
+                          className={`absolute left-1/2 -translate-x-1/2 -translate-y-1/2 w-[78%] text-center font-bold whitespace-nowrap overflow-hidden text-ellipsis px-2 py-0.5 pointer-events-none ${
+                            coverPlaceholder ? 'bg-white' : ''
+                          }`}
+                        >
+                          {sampleText}
+                        </div>
                       </div>
+                      <p className="text-[11px] text-slate-500">
+                        Hacé clic o arrastrá verticalmente sobre la imagen para
+                        ubicar el texto justo sobre la línea. Se genera y guarda
+                        en formato <strong>PDF</strong>.
+                      </p>
                     </div>
 
                     <div className="space-y-3 text-xs">
@@ -364,23 +407,50 @@ export function CertificatesModal({
                         />
                       </div>
 
-                      <div className="grid grid-cols-3 gap-2">
-                        <div>
-                          <label className="block font-medium text-slate-700 mb-1">
-                            Posición Y (%)
+                      <div className="space-y-1.5">
+                        <div className="flex items-center justify-between">
+                          <label className="font-medium text-slate-700">
+                            Posición vertical: {textYPercent}%
                           </label>
-                          <input
-                            type="number"
-                            step="0.5"
-                            min={10}
-                            max={90}
-                            value={textYPercent}
-                            onChange={(e) =>
-                              setTextYPercent(Number(e.target.value))
-                            }
-                            className="w-full rounded-lg border border-slate-300 px-2 py-1.5"
-                          />
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setTextYPercent((y) =>
+                                  Math.max(12, Math.round((y - 0.5) * 2) / 2)
+                                )
+                              }
+                              className="px-2 py-0.5 rounded border border-slate-300 bg-white hover:bg-slate-50 text-[11px] font-medium cursor-pointer"
+                            >
+                              ↑ Subir
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setTextYPercent((y) =>
+                                  Math.min(88, Math.round((y + 0.5) * 2) / 2)
+                                )
+                              }
+                              className="px-2 py-0.5 rounded border border-slate-300 bg-white hover:bg-slate-50 text-[11px] font-medium cursor-pointer"
+                            >
+                              ↓ Bajar
+                            </button>
+                          </div>
                         </div>
+                        <input
+                          type="range"
+                          min={12}
+                          max={88}
+                          step={0.5}
+                          value={textYPercent}
+                          onChange={(e) =>
+                            setTextYPercent(Number(e.target.value))
+                          }
+                          className="w-full accent-blue-600 cursor-pointer"
+                        />
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2">
                         <div>
                           <label className="block font-medium text-slate-700 mb-1">
                             Tamaño (pt)
