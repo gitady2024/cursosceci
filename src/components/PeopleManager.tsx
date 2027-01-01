@@ -111,6 +111,9 @@ export function PeopleManager({
     null
   );
   const [autoAssigning, setAutoAssigning] = useState(false);
+  const [selectedStudentIds, setSelectedStudentIds] = useState<string[]>([]);
+  const [bulkTeacherId, setBulkTeacherId] = useState<string>('');
+  const [bulkReassigning, setBulkReassigning] = useState(false);
   const [actionMessage, setActionMessage] = useState<string | null>(null);
   const [showInvites, setShowInvites] = useState(false);
   const [coordTab, setCoordTab] = useState<
@@ -450,6 +453,65 @@ export function PeopleManager({
       setError('Error de red en la asignación automática.');
     } finally {
       setAutoAssigning(false);
+    }
+  }
+
+  function toggleStudentSelection(studentId: string) {
+    setSelectedStudentIds((prev) =>
+      prev.includes(studentId)
+        ? prev.filter((id) => id !== studentId)
+        : [...prev, studentId]
+    );
+  }
+
+  async function handleBulkReassign() {
+    if (selectedStudentIds.length === 0) return;
+    setBulkReassigning(true);
+    setError(null);
+    setActionMessage(null);
+
+    try {
+      const res = await fetch('/api/admin/reassign-students', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          cohortId,
+          studentIds: selectedStudentIds,
+          teacherId: bulkTeacherId || null,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error ?? 'No se pudieron reasignar los alumnos.');
+      } else {
+        const nextTid = bulkTeacherId || null;
+        const selectedSet = new Set(selectedStudentIds);
+        setPeople((prev) =>
+          prev.map((p) =>
+            selectedSet.has(p.id) ? { ...p, assigned_teacher_id: nextTid } : p
+          )
+        );
+        setEnrollments((prev) =>
+          prev.map((e) =>
+            selectedSet.has(e.user_id)
+              ? { ...e, assigned_teacher_id: nextTid }
+              : e
+          )
+        );
+        const teacherName = nextTid
+          ? teachers.find((t) => t.id === nextTid)?.full_name ?? 'el profesor'
+          : 'Sin profesor asignado';
+        setActionMessage(
+          `Se reasignaron ${selectedStudentIds.length} alumnos a ${
+            nextTid ? `Prof. ${teacherName}` : teacherName
+          }.`
+        );
+        setSelectedStudentIds([]);
+      }
+    } catch {
+      setError('Error de red al reasignar alumnos.');
+    } finally {
+      setBulkReassigning(false);
     }
   }
 
@@ -1466,6 +1528,74 @@ export function PeopleManager({
           </div>
         ) : (
           <>
+            <div className="px-6 py-2.5 border-b border-slate-100 bg-slate-50/70 flex flex-wrap items-center justify-between gap-3">
+              <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={
+                    paginatedStudents.length > 0 &&
+                    paginatedStudents.every((s) =>
+                      selectedStudentIds.includes(s.id)
+                    )
+                  }
+                  onChange={(e) => {
+                    const pageIds = paginatedStudents.map((s) => s.id);
+                    if (e.target.checked) {
+                      setSelectedStudentIds((prev) =>
+                        Array.from(new Set([...prev, ...pageIds]))
+                      );
+                    } else {
+                      const pageSet = new Set(pageIds);
+                      setSelectedStudentIds((prev) =>
+                        prev.filter((id) => !pageSet.has(id))
+                      );
+                    }
+                  }}
+                  className="h-4 w-4 rounded border-slate-300 text-blue-600"
+                />
+                Seleccionar alumnos de esta página
+              </label>
+
+              {selectedStudentIds.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs font-semibold text-blue-700 bg-blue-50 border border-blue-200 px-2.5 py-1 rounded-lg">
+                    {selectedStudentIds.length} seleccionados
+                  </span>
+                  <select
+                    aria-label="Profesor destino para alumnos seleccionados"
+                    value={bulkTeacherId}
+                    onChange={(e) => setBulkTeacherId(e.target.value)}
+                    className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs text-slate-700"
+                  >
+                    <option value="">Sin profesor asignado</option>
+                    {teachers.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        Prof. {t.full_name}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    disabled={bulkReassigning}
+                    onClick={handleBulkReassign}
+                    className="inline-flex items-center gap-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 text-xs font-semibold cursor-pointer disabled:opacity-50"
+                  >
+                    {bulkReassigning && (
+                      <Loader2 className="w-3 h-3 animate-spin" />
+                    )}
+                    Cambiar profesor
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedStudentIds([])}
+                    className="text-xs text-slate-500 hover:text-slate-700 px-2 py-1 cursor-pointer"
+                  >
+                    Limpiar
+                  </button>
+                </div>
+              )}
+            </div>
+
             <div className="divide-y divide-slate-100">
               {paginatedStudents.map((student) => {
               const studentAttempts = attempts.filter(
@@ -1481,9 +1611,20 @@ export function PeopleManager({
               return (
                 <div
                   key={student.id}
-                  className="px-6 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                  className={`px-6 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
+                    selectedStudentIds.includes(student.id)
+                      ? 'bg-blue-50/40'
+                      : ''
+                  }`}
                 >
                   <div className="flex items-center gap-3">
+                    <input
+                      type="checkbox"
+                      aria-label={`Seleccionar a ${student.full_name}`}
+                      checked={selectedStudentIds.includes(student.id)}
+                      onChange={() => toggleStudentSelection(student.id)}
+                      className="h-4 w-4 rounded border-slate-300 text-blue-600 shrink-0 cursor-pointer"
+                    />
                     <div className="w-8 h-8 rounded-full bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
                       <GraduationCap className="w-4 h-4" />
                     </div>
