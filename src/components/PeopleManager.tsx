@@ -18,6 +18,7 @@ import type {
 } from '@/types/database';
 import { TeacherInvitesPanel } from './TeacherInvitesPanel';
 import { ExcelImportModal } from './ExcelImportModal';
+import { CertificatesModal } from './CertificatesModal';
 import {
   AlertTriangle,
   Award,
@@ -110,6 +111,7 @@ export function PeopleManager({
   const [importRole, setImportRole] = useState<'profesor' | 'alumno' | null>(
     null
   );
+  const [showCertificates, setShowCertificates] = useState(false);
   const [autoAssigning, setAutoAssigning] = useState(false);
   const [selectedStudentIds, setSelectedStudentIds] = useState<string[]>([]);
   const [bulkTeacherId, setBulkTeacherId] = useState<string>('');
@@ -1453,6 +1455,17 @@ export function PeopleManager({
                     Importar alumnos (Excel)
                   </button>
 
+                  {cohortId && (
+                    <button
+                      type="button"
+                      onClick={() => setShowCertificates(true)}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-800 px-3 py-1.5 text-xs font-semibold cursor-pointer"
+                    >
+                      <Award className="w-3.5 h-3.5" />
+                      Certificados
+                    </button>
+                  )}
+
                   {cohortId && unassignedCount > 0 && (
                     <button
                       type="button"
@@ -1775,6 +1788,14 @@ export function PeopleManager({
         cohortId={cohortId}
         cohortName={cohortName}
         onCompleted={() => router.refresh()}
+      />
+
+      <CertificatesModal
+        open={showCertificates}
+        onClose={() => setShowCertificates(false)}
+        cohortId={cohortId}
+        cohortName={cohortName}
+        courseId={course?.id ?? null}
       />
     </div>
   );

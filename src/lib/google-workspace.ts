@@ -357,6 +357,12 @@ function encodeMimeHeader(value: string): string {
   return `=?UTF-8?B?${Buffer.from(value, 'utf8').toString('base64')}?=`;
 }
 
+export interface EmailAttachment {
+  filename: string;
+  mimeType: string;
+  contentBase64: string;
+}
+
 export async function sendWorkspaceEmail({
   fromEmail = getGoogleAdminEmail(),
   fromName = 'Coordinación SIGECU',
@@ -364,6 +370,7 @@ export async function sendWorkspaceEmail({
   subject,
   textBody,
   htmlBody,
+  attachments = [],
 }: {
   fromEmail?: string;
   fromName?: string;
@@ -371,32 +378,62 @@ export async function sendWorkspaceEmail({
   subject: string;
   textBody: string;
   htmlBody: string;
+  attachments?: EmailAttachment[];
 }): Promise<{ messageId: string }> {
   const token = await getGoogleAccessToken(fromEmail, [GMAIL_SEND_SCOPE]);
-  const boundary = `sigecu_${crypto.randomBytes(12).toString('hex')}`;
+  const altBoundary = `sigecu_alt_${crypto.randomBytes(10).toString('hex')}`;
+  const mixedBoundary = `sigecu_mix_${crypto.randomBytes(10).toString('hex')}`;
 
-  const mimeLines = [
-    `From: ${encodeMimeHeader(fromName)} <${fromEmail}>`,
-    `To: ${toEmail}`,
-    `Reply-To: ${fromEmail}`,
-    `Subject: ${encodeMimeHeader(subject)}`,
-    'MIME-Version: 1.0',
-    `Content-Type: multipart/alternative; boundary="${boundary}"`,
+  const altPart = [
+    `Content-Type: multipart/alternative; boundary="${altBoundary}"`,
     '',
-    `--${boundary}`,
+    `--${altBoundary}`,
     'Content-Type: text/plain; charset="UTF-8"',
     'Content-Transfer-Encoding: base64',
     '',
     Buffer.from(textBody, 'utf8').toString('base64'),
     '',
-    `--${boundary}`,
+    `--${altBoundary}`,
     'Content-Type: text/html; charset="UTF-8"',
     'Content-Transfer-Encoding: base64',
     '',
     Buffer.from(htmlBody, 'utf8').toString('base64'),
     '',
-    `--${boundary}--`,
+    `--${altBoundary}--`,
   ];
+
+  const mimeLines =
+    attachments.length === 0
+      ? [
+          `From: ${encodeMimeHeader(fromName)} <${fromEmail}>`,
+          `To: ${toEmail}`,
+          `Reply-To: ${fromEmail}`,
+          `Subject: ${encodeMimeHeader(subject)}`,
+          'MIME-Version: 1.0',
+          ...altPart,
+        ]
+      : [
+          `From: ${encodeMimeHeader(fromName)} <${fromEmail}>`,
+          `To: ${toEmail}`,
+          `Reply-To: ${fromEmail}`,
+          `Subject: ${encodeMimeHeader(subject)}`,
+          'MIME-Version: 1.0',
+          `Content-Type: multipart/mixed; boundary="${mixedBoundary}"`,
+          '',
+          `--${mixedBoundary}`,
+          ...altPart,
+          ...attachments.flatMap((att) => [
+            '',
+            `--${mixedBoundary}`,
+            `Content-Type: ${att.mimeType}; name="${encodeMimeHeader(att.filename)}"`,
+            'Content-Transfer-Encoding: base64',
+            `Content-Disposition: attachment; filename="${encodeMimeHeader(att.filename)}"`,
+            '',
+            att.contentBase64.replace(/(.{76})/g, '$1\r\n'),
+          ]),
+          '',
+          `--${mixedBoundary}--`,
+        ];
 
   const raw = base64UrlEncode(mimeLines.join('\r\n'));
 
@@ -419,4 +456,103 @@ export async function sendWorkspaceEmail({
 
   const data = (await res.json()) as { id?: string };
   return { messageId: data.id ?? '' };
+}
+
+export async function ensureDriveFolder({
+  folderName,
+  fromEmail = getGoogleAdminEmail(),
+}: {
+  folderName: string;
+  fromEmail?: string;
+}): Promise<{ id: string; webViewLink?: string }> {
+  const token = await getGoogleAccessToken(fromEmail, [DRIVE_SCOPE]);
+  const escapedName = folderName.replace(/'/g, "\\'");
+  const query = encodeURIComponent(
+    `name = '${escapedName}' and mimeType = 'application/vnd.google-apps.folder' and trashed = false`
+  );
+
+  const searchRes = await fetch(
+    `https://www.googleapis.com/drive/v3/files?q=${query}&fields=files(id,name,webViewLink)&pageSize=1`,
+    {
+      headers: { Authorization: `Bearer ${token}` },
+    }
+  );
+
+  if (searchRes.ok) {
+    const searchData = (await searchRes.json()) as {
+      files?: Array<{ id: string; webViewLink?: string }>;
+    };
+    if (searchData.files?.[0]?.id) {
+      return searchData.files[0];
+    }
+  }
+
+  const createRes = await fetch(
+    'https://www.googleapis.com/drive/v3/files?fields=id,webViewLink',
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        name: folderName,
+        mimeType: 'application/vnd.google-apps.folder',
+      }),
+    }
+  );
+
+  if (!createRes.ok) {
+    const errText = await createRes.text();
+    throw new Error(`Error creando carpeta en Drive (${createRes.status}): ${errText}`);
+  }
+
+  return (await createRes.json()) as { id: string; webViewLink?: string };
+}
+
+export async function uploadPdfToDrive({
+  folderId,
+  fileName,
+  pdfBuffer,
+  fromEmail = getGoogleAdminEmail(),
+}: {
+  folderId: string;
+  fileName: string;
+  pdfBuffer: Buffer;
+  fromEmail?: string;
+}): Promise<{ id: string; webViewLink?: string }> {
+  const token = await getGoogleAccessToken(fromEmail, [DRIVE_SCOPE]);
+  const boundary = `sigecu_drive_${crypto.randomBytes(10).toString('hex')}`;
+
+  const metadataPart = JSON.stringify({
+    name: fileName,
+    parents: [folderId],
+    mimeType: 'application/pdf',
+  });
+
+  const pre = Buffer.from(
+    `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${metadataPart}\r\n--${boundary}\r\nContent-Type: application/pdf\r\n\r\n`,
+    'utf8'
+  );
+  const post = Buffer.from(`\r\n--${boundary}--`, 'utf8');
+  const multipartBody = Buffer.concat([pre, pdfBuffer, post]);
+
+  const res = await fetch(
+    'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,webViewLink',
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': `multipart/related; boundary=${boundary}`,
+      },
+      body: multipartBody,
+    }
+  );
+
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`Error subiendo PDF a Drive (${res.status}): ${errText}`);
+  }
+
+  return (await res.json()) as { id: string; webViewLink?: string };
 }
