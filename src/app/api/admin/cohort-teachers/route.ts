@@ -56,7 +56,11 @@ export async function POST(request: Request) {
       );
     }
 
-    const admin = createAdminClient();
+    const db =
+      process.env.SUPABASE_SERVICE_ROLE_KEY &&
+      process.env.NEXT_PUBLIC_SUPABASE_URL
+        ? createAdminClient()
+        : supabase;
     const now = new Date().toISOString();
 
     if (body.action === 'set_cohort_cap') {
@@ -72,7 +76,7 @@ export async function POST(request: Request) {
         );
       }
 
-      const { error } = await admin
+      const { error } = await db
         .from('cohorts')
         .update({ max_students_per_teacher: cap })
         .eq('id', body.cohortId);
@@ -84,7 +88,7 @@ export async function POST(request: Request) {
     }
 
     if (body.action === 'toggle_teacher') {
-      const { data, error } = await admin
+      const { data, error } = await db
         .from('cohort_teachers')
         .upsert(
           {
@@ -118,7 +122,7 @@ export async function POST(request: Request) {
         );
       }
 
-      const { data, error } = await admin
+      const { data, error } = await db
         .from('cohort_teachers')
         .upsert(
           {
@@ -153,7 +157,7 @@ export async function POST(request: Request) {
         updated_at: now,
       }));
 
-      const { data, error } = await admin
+      const { data, error } = await db
         .from('cohort_teachers')
         .upsert(rows, { onConflict: 'cohort_id,teacher_id' })
         .select('*');
@@ -165,9 +169,15 @@ export async function POST(request: Request) {
     }
 
     return NextResponse.json({ error: 'Acción no válida' }, { status: 400 });
-  } catch {
+  } catch (err) {
+    console.error('Error in /api/admin/cohort-teachers:', err);
     return NextResponse.json(
-      { error: 'Error inesperado al actualizar profesores de la cohorte.' },
+      {
+        error:
+          err instanceof Error
+            ? err.message
+            : 'Error inesperado al actualizar profesores de la cohorte.',
+      },
       { status: 500 }
     );
   }

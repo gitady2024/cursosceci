@@ -40,8 +40,15 @@ export async function POST(request: Request) {
       );
     }
 
-    const admin = createAdminClient();
-    const slots = await getActiveTeacherCapacities(cohortId);
+    const db =
+      process.env.SUPABASE_SERVICE_ROLE_KEY &&
+      process.env.NEXT_PUBLIC_SUPABASE_URL
+        ? createAdminClient()
+        : supabase;
+    const slots = await getActiveTeacherCapacities(
+      cohortId,
+      db as unknown as ReturnType<typeof createAdminClient>
+    );
 
     if (slots.length === 0) {
       return NextResponse.json(
@@ -53,7 +60,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const { data: enrollmentsData, error: enrErr } = await admin
+    const { data: enrollmentsData, error: enrErr } = await db
       .from('enrollments')
       .select(
         'id, user_id, assigned_teacher_id, profiles!enrollments_user_id_fkey(id, assigned_teacher_id)'
@@ -95,11 +102,11 @@ export async function POST(request: Request) {
       }
 
       await Promise.all([
-        admin
+        db
           .from('profiles')
           .update({ assigned_teacher_id: chosen.teacherId })
           .eq('id', enr.user_id),
-        admin
+        db
           .from('enrollments')
           .update({ assigned_teacher_id: chosen.teacherId })
           .eq('id', enr.id),
@@ -113,9 +120,15 @@ export async function POST(request: Request) {
       remainingUnassigned,
       totalEvaluated: targetEnrollments.length,
     });
-  } catch {
+  } catch (err) {
+    console.error('Error in /api/admin/auto-assign-teachers:', err);
     return NextResponse.json(
-      { error: 'Error al asignar alumnos automáticamente.' },
+      {
+        error:
+          err instanceof Error
+            ? err.message
+            : 'Error al asignar alumnos automáticamente.',
+      },
       { status: 500 }
     );
   }

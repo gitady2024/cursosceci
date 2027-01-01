@@ -12,9 +12,19 @@ export interface TeacherCapacitySlot {
  * student count and effective capacity cap.
  */
 export async function getActiveTeacherCapacities(
-  cohortId: string
+  cohortId: string,
+  fallbackClient?: ReturnType<typeof createAdminClient>
 ): Promise<TeacherCapacitySlot[]> {
-  const admin = createAdminClient();
+  const admin =
+    process.env.SUPABASE_SERVICE_ROLE_KEY &&
+    process.env.NEXT_PUBLIC_SUPABASE_URL
+      ? createAdminClient()
+      : fallbackClient;
+  if (!admin) {
+    throw new Error(
+      'Falta SUPABASE_SERVICE_ROLE_KEY en el servidor para consultar cupos.'
+    );
+  }
 
   const [{ data: cohortRow }, { data: ctRows }, { data: enrollmentsData }] =
     await Promise.all([

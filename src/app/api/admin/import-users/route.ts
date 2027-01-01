@@ -67,6 +67,19 @@ export async function POST(request: Request) {
       );
     }
 
+    if (
+      !process.env.SUPABASE_SERVICE_ROLE_KEY ||
+      !process.env.NEXT_PUBLIC_SUPABASE_URL
+    ) {
+      return NextResponse.json(
+        {
+          error:
+            'Falta configurar SUPABASE_SERVICE_ROLE_KEY en el servidor para importar usuarios.',
+        },
+        { status: 500 }
+      );
+    }
+
     const admin = createAdminClient();
     const now = new Date().toISOString();
 
@@ -289,9 +302,15 @@ export async function POST(request: Request) {
       results,
       summary: { created, skipped, errors },
     });
-  } catch {
+  } catch (err) {
+    console.error('Error in /api/admin/import-users:', err);
     return NextResponse.json(
-      { error: 'Error inesperado al importar usuarios.' },
+      {
+        error:
+          err instanceof Error
+            ? err.message
+            : 'Error inesperado al importar usuarios.',
+      },
       { status: 500 }
     );
   }
