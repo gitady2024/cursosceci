@@ -40,6 +40,7 @@ export interface Profile {
   has_ai_knowledge?: string | null;
   referral_source?: string | null;
   assigned_teacher_id?: string | null;
+  must_change_password?: boolean;
   teaching_schedule?: TeacherScheduleSlot[] | null;
 }
 
@@ -65,8 +66,21 @@ export interface Cohort {
   is_open_for_enrollment: boolean;
   class_1_attendance_open?: boolean;
   class_2_attendance_open?: boolean;
+  max_students_per_teacher?: number | null;
   created_at: string;
   courses?: Course;
+}
+
+export interface CohortTeacher {
+  id: string;
+  cohort_id: string;
+  teacher_id: string;
+  is_active: boolean;
+  max_students: number | null;
+  invited_at: string | null;
+  activated_at: string | null;
+  created_at: string;
+  updated_at: string;
 }
 
 export interface AttendanceSubmission {

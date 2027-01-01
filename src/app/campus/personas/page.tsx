@@ -2,7 +2,12 @@ import { Suspense } from 'react';
 import { CampusPageFallback } from '@/components/CampusPageFallback';
 import { PeopleManager } from '@/components/PeopleManager';
 import { getCampusContext } from '@/lib/campus-data';
-import type { Enrollment, ExamAttempt, Profile } from '@/types/database';
+import type {
+  CohortTeacher,
+  Enrollment,
+  ExamAttempt,
+  Profile,
+} from '@/types/database';
 
 async function PersonasContent() {
   const { supabase, profile, course, cohort } = await getCampusContext();
@@ -10,29 +15,42 @@ async function PersonasContent() {
   let initialPeople: Profile[] = [];
   let attempts: ExamAttempt[] = [];
   let enrollments: Enrollment[] = [];
+  let cohortTeachers: CohortTeacher[] = [];
 
   if (profile.role === 'coordinacion') {
-    const [{ data: peopleData }, { data: attemptsData }, { data: enrollmentsData }] =
-      await Promise.all([
-        supabase
-          .from('profiles')
-          .select('*')
-          .order('created_at', { ascending: false })
-          .returns<Profile[]>(),
-        supabase.from('exam_attempts').select('*').returns<ExamAttempt[]>(),
-        cohort
-          ? supabase
-              .from('enrollments')
-              .select('*')
-              .eq('cohort_id', cohort.id)
-              .returns<Enrollment[]>()
-          : supabase
-              .from('enrollments')
-              .select('*')
-              .returns<Enrollment[]>(),
-      ]);
+    const [
+      { data: peopleData },
+      { data: attemptsData },
+      { data: enrollmentsData },
+      { data: ctData },
+    ] = await Promise.all([
+      supabase
+        .from('profiles')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .returns<Profile[]>(),
+      supabase.from('exam_attempts').select('*').returns<ExamAttempt[]>(),
+      cohort
+        ? supabase
+            .from('enrollments')
+            .select('*')
+            .eq('cohort_id', cohort.id)
+            .returns<Enrollment[]>()
+        : supabase
+            .from('enrollments')
+            .select('*')
+            .returns<Enrollment[]>(),
+      cohort
+        ? supabase
+            .from('cohort_teachers')
+            .select('*')
+            .eq('cohort_id', cohort.id)
+            .returns<CohortTeacher[]>()
+        : Promise.resolve({ data: [] as CohortTeacher[] }),
+    ]);
 
     enrollments = enrollmentsData ?? [];
+    cohortTeachers = ctData ?? [];
     const enrolledIds = cohort
       ? new Set(enrollments.map((e) => e.user_id))
       : null;
@@ -92,6 +110,9 @@ async function PersonasContent() {
       profile={profile}
       course={course}
       cohortId={cohort?.id ?? null}
+      cohortName={cohort?.name ?? null}
+      initialMaxStudentsPerTeacher={cohort?.max_students_per_teacher ?? null}
+      initialCohortTeachers={cohortTeachers}
       initialPeople={initialPeople}
       initialEnrollments={enrollments}
       attempts={attempts}

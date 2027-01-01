@@ -1,4 +1,5 @@
 import { Suspense } from 'react';
+import { redirect } from 'next/navigation';
 import { CampusShell } from '@/components/CampusShell';
 import { getCampusLayoutContext } from '@/lib/campus-data';
 
@@ -15,6 +16,10 @@ async function AuthenticatedCampus({
     notifications,
     pendingConsultationsCount,
   } = await getCampusLayoutContext();
+
+  if (profile.must_change_password) {
+    redirect('/cambiar-contrasena');
+  }
 
   return (
     <CampusShell

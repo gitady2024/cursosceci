@@ -1,0 +1,298 @@
+import { NextResponse } from 'next/server';
+import { createClient } from '@/lib/supabase/server';
+import { createAdminClient } from '@/lib/supabase/admin';
+import { generateSecurePassword } from '@/lib/password';
+import {
+  getActiveTeacherCapacities,
+  normalizeDniPassword,
+  pickNextTeacherFromSlots,
+  type TeacherCapacitySlot,
+} from '@/lib/teacher-assignment';
+
+interface ImportRowInput {
+  fullName: string;
+  email: string;
+  dni: string;
+  phone?: string;
+  department?: string;
+  locality?: string;
+  teacherEmail?: string;
+}
+
+interface ImportUsersPayload {
+  role: 'profesor' | 'alumno';
+  cohortId?: string | null;
+  passwordMode: 'dni' | 'random';
+  mustChangePassword?: boolean;
+  activateInCohort?: boolean;
+  autoAssignTeachers?: boolean;
+  rows: ImportRowInput[];
+}
+
+export async function POST(request: Request) {
+  try {
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    if (!user) {
+      return NextResponse.json({ error: 'No autorizado' }, { status: 401 });
+    }
+
+    const { data: caller } = await supabase
+      .from('profiles')
+      .select('role')
+      .eq('id', user.id)
+      .single<{ role: string }>();
+
+    if (caller?.role !== 'coordinacion') {
+      return NextResponse.json({ error: 'Solo Coordinación' }, { status: 403 });
+    }
+
+    const body = (await request.json()) as ImportUsersPayload;
+    const role = body.role === 'profesor' ? 'profesor' : 'alumno';
+    const cohortId = body.cohortId ?? null;
+    const passwordMode = body.passwordMode === 'random' ? 'random' : 'dni';
+    const mustChangePassword =
+      passwordMode === 'dni' ? true : Boolean(body.mustChangePassword ?? true);
+    const activateInCohort = Boolean(body.activateInCohort);
+    const autoAssignTeachers = Boolean(body.autoAssignTeachers);
+    const rows = Array.isArray(body.rows) ? body.rows : [];
+
+    if (rows.length === 0) {
+      return NextResponse.json(
+        { error: 'No hay filas para importar.' },
+        { status: 400 }
+      );
+    }
+
+    const admin = createAdminClient();
+    const now = new Date().toISOString();
+
+    // Load existing profiles for duplicate check and teacher lookup
+    const { data: existingProfiles } = await admin
+      .from('profiles')
+      .select('id, email, full_name, role');
+
+    const profileByEmail = new Map(
+      (existingProfiles ?? []).map((p) => [
+        p.email.trim().toLowerCase(),
+        p as { id: string; email: string; full_name: string; role: string },
+      ])
+    );
+
+    let slots: TeacherCapacitySlot[] = [];
+    if (role === 'alumno' && cohortId && autoAssignTeachers) {
+      slots = await getActiveTeacherCapacities(cohortId);
+    }
+
+    const results: Array<{
+      fullName: string;
+      email: string;
+      dni: string;
+      initialPassword: string;
+      assignedTeacherName: string;
+      status: 'created' | 'skipped' | 'error';
+      message: string;
+    }> = [];
+
+    let created = 0;
+    let skipped = 0;
+    let errors = 0;
+
+    for (const raw of rows) {
+      const fullName = (raw.fullName ?? '').trim();
+      const email = (raw.email ?? '').trim().toLowerCase();
+      const dni = (raw.dni ?? '').trim();
+      const phone = (raw.phone ?? '').trim();
+      const department = (raw.department ?? '').trim();
+      const locality = (raw.locality ?? '').trim();
+
+      if (fullName.length < 2 || !email.includes('@')) {
+        errors += 1;
+        results.push({
+          fullName,
+          email,
+          dni,
+          initialPassword: '',
+          assignedTeacherName: '',
+          status: 'error',
+          message: 'Nombre o email inválido.',
+        });
+        continue;
+      }
+
+      const existing = profileByEmail.get(email);
+      if (existing) {
+        // If importing teachers and they already exist, still register/activate them in cohort_teachers if requested
+        if (role === 'profesor' && existing.role === 'profesor' && cohortId) {
+          await admin.from('cohort_teachers').upsert(
+            {
+              cohort_id: cohortId,
+              teacher_id: existing.id,
+              is_active: activateInCohort,
+              invited_at: now,
+              activated_at: activateInCohort ? now : null,
+              updated_at: now,
+            },
+            { onConflict: 'cohort_id,teacher_id' }
+          );
+        }
+
+        skipped += 1;
+        results.push({
+          fullName: existing.full_name || fullName,
+          email,
+          dni,
+          initialPassword: '',
+          assignedTeacherName: '',
+          status: 'skipped',
+          message:
+            role === 'profesor' && cohortId
+              ? 'Ya existía en la plataforma (actualizado en cohorte).'
+              : 'Ya existe una cuenta con este email.',
+        });
+        continue;
+      }
+
+      let initialPassword = '';
+      if (passwordMode === 'dni') {
+        const normalized = normalizeDniPassword(dni);
+        if (!normalized) {
+          errors += 1;
+          results.push({
+            fullName,
+            email,
+            dni,
+            initialPassword: '',
+            assignedTeacherName: '',
+            status: 'error',
+            message:
+              'DNI inválido para clave inicial (se requieren al menos 6 dígitos).',
+          });
+          continue;
+        }
+        initialPassword = normalized;
+      } else {
+        initialPassword = generateSecurePassword();
+      }
+
+      let assignedTeacherId: string | null = null;
+      let assignedTeacherName = '';
+
+      if (role === 'alumno') {
+        const explicitTeacherEmail = (raw.teacherEmail ?? '')
+          .trim()
+          .toLowerCase();
+        if (explicitTeacherEmail) {
+          const explicitTeacher = profileByEmail.get(explicitTeacherEmail);
+          if (explicitTeacher && explicitTeacher.role === 'profesor') {
+            assignedTeacherId = explicitTeacher.id;
+            assignedTeacherName = explicitTeacher.full_name;
+            const slot = slots.find((s) => s.teacherId === explicitTeacher.id);
+            if (slot) slot.currentCount += 1;
+          }
+        } else if (autoAssignTeachers && slots.length > 0) {
+          const chosen = pickNextTeacherFromSlots(slots);
+          if (chosen) {
+            assignedTeacherId = chosen.teacherId;
+            assignedTeacherName = chosen.teacherName;
+          }
+        }
+      }
+
+      const { data: createdUser, error: createErr } =
+        await admin.auth.admin.createUser({
+          email,
+          password: initialPassword,
+          email_confirm: true,
+          user_metadata: {
+            full_name: fullName,
+            role,
+            dni: dni || null,
+            phone: phone || null,
+            department: department || null,
+            locality: locality || null,
+            cohort_id: cohortId,
+            must_change_password: mustChangePassword,
+            ...(assignedTeacherId
+              ? { assigned_teacher_id: assignedTeacherId }
+              : {}),
+          },
+        });
+
+      if (createErr || !createdUser.user) {
+        const msg = createErr?.message ?? 'Error al crear usuario.';
+        if (msg.toLowerCase().includes('already')) {
+          skipped += 1;
+          results.push({
+            fullName,
+            email,
+            dni,
+            initialPassword: '',
+            assignedTeacherName: '',
+            status: 'skipped',
+            message: 'Ya existe una cuenta con este email.',
+          });
+        } else {
+          errors += 1;
+          results.push({
+            fullName,
+            email,
+            dni,
+            initialPassword: '',
+            assignedTeacherName: '',
+            status: 'error',
+            message: msg,
+          });
+        }
+        continue;
+      }
+
+      profileByEmail.set(email, {
+        id: createdUser.user.id,
+        email,
+        full_name: fullName,
+        role,
+      });
+
+      if (role === 'profesor' && cohortId) {
+        await admin.from('cohort_teachers').upsert(
+          {
+            cohort_id: cohortId,
+            teacher_id: createdUser.user.id,
+            is_active: activateInCohort,
+            invited_at: now,
+            activated_at: activateInCohort ? now : null,
+            updated_at: now,
+          },
+          { onConflict: 'cohort_id,teacher_id' }
+        );
+      }
+
+      created += 1;
+      results.push({
+        fullName,
+        email,
+        dni,
+        initialPassword,
+        assignedTeacherName,
+        status: 'created',
+        message: mustChangePassword
+          ? 'Creado (cambiará clave al ingresar).'
+          : 'Creado correctamente.',
+      });
+    }
+
+    return NextResponse.json({
+      results,
+      summary: { created, skipped, errors },
+    });
+  } catch {
+    return NextResponse.json(
+      { error: 'Error inesperado al importar usuarios.' },
+      { status: 500 }
+    );
+  }
+}

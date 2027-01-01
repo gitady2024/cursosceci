@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import {
   generateSecurePassword,
@@ -8,6 +9,7 @@ import {
   validatePassword,
 } from '@/lib/password';
 import type {
+  CohortTeacher,
   Course,
   Enrollment,
   ExamAttempt,
@@ -15,17 +17,23 @@ import type {
   TeacherScheduleSlot,
 } from '@/types/database';
 import { TeacherInvitesPanel } from './TeacherInvitesPanel';
+import { ExcelImportModal } from './ExcelImportModal';
 import {
+  AlertTriangle,
   Award,
   Calendar,
+  CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  FileSpreadsheet,
   GraduationCap,
   KeyRound,
   Loader2,
   Plus,
+  Power,
   Search,
   Shield,
+  Sparkles,
   Trash2,
   UserCheck,
   UserPlus,
@@ -53,6 +61,9 @@ export function PeopleManager({
   profile,
   course,
   cohortId = null,
+  cohortName = null,
+  initialMaxStudentsPerTeacher = null,
+  initialCohortTeachers = [],
   initialPeople,
   initialEnrollments = [],
   attempts,
@@ -60,16 +71,47 @@ export function PeopleManager({
   profile: Profile;
   course: Course | null;
   cohortId?: string | null;
+  cohortName?: string | null;
+  initialMaxStudentsPerTeacher?: number | null;
+  initialCohortTeachers?: CohortTeacher[];
   initialPeople: Profile[];
   initialEnrollments?: Enrollment[];
   attempts: ExamAttempt[];
 }) {
+  const router = useRouter();
   const isTeacher = profile.role === 'profesor';
   const isStudent = profile.role === 'alumno';
 
   const [people, setPeople] = useState<Profile[]>(initialPeople);
   const [enrollments, setEnrollments] =
     useState<Enrollment[]>(initialEnrollments);
+  const [cohortTeachers, setCohortTeachers] = useState<CohortTeacher[]>(
+    initialCohortTeachers
+  );
+  const [cohortMaxStudents, setCohortMaxStudents] = useState<number | null>(
+    initialMaxStudentsPerTeacher
+  );
+  const [cohortCapInput, setCohortCapInput] = useState<string>(
+    initialMaxStudentsPerTeacher ? String(initialMaxStudentsPerTeacher) : ''
+  );
+  const [savingCohortCap, setSavingCohortCap] = useState(false);
+  const [togglingTeacherId, setTogglingTeacherId] = useState<string | null>(
+    null
+  );
+  const [teacherCapInputs, setTeacherCapInputs] = useState<
+    Record<string, string>
+  >(() => {
+    const map: Record<string, string> = {};
+    for (const ct of initialCohortTeachers) {
+      if (ct.max_students) map[ct.teacher_id] = String(ct.max_students);
+    }
+    return map;
+  });
+  const [importRole, setImportRole] = useState<'profesor' | 'alumno' | null>(
+    null
+  );
+  const [autoAssigning, setAutoAssigning] = useState(false);
+  const [actionMessage, setActionMessage] = useState<string | null>(null);
   const [showInvites, setShowInvites] = useState(false);
   const [coordTab, setCoordTab] = useState<
     'coordinacion' | 'profesores' | 'alumnos'
@@ -193,13 +235,204 @@ export function PeopleManager({
       .eq('id', studentId);
 
     if (!updateErr) {
+      if (cohortId) {
+        await supabase
+          .from('enrollments')
+          .update({ assigned_teacher_id: nextTeacherId })
+          .eq('cohort_id', cohortId)
+          .eq('user_id', studentId);
+      }
       setPeople((prev) =>
         prev.map((p) =>
           p.id === studentId ? { ...p, assigned_teacher_id: nextTeacherId } : p
         )
       );
+      setEnrollments((prev) =>
+        prev.map((e) =>
+          e.user_id === studentId
+            ? { ...e, assigned_teacher_id: nextTeacherId }
+            : e
+        )
+      );
     }
     setAssigningId(null);
+  }
+
+  async function handleSaveCohortCap() {
+    if (!cohortId) return;
+    setSavingCohortCap(true);
+    setError(null);
+    setActionMessage(null);
+
+    const parsed = cohortCapInput.trim()
+      ? Math.floor(Number(cohortCapInput.trim()))
+      : null;
+
+    try {
+      const res = await fetch('/api/admin/cohort-teachers', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'set_cohort_cap',
+          cohortId,
+          maxStudentsPerTeacher: parsed,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error ?? 'No se pudo guardar el cupo de la cohorte.');
+      } else {
+        setCohortMaxStudents(data.maxStudentsPerTeacher ?? null);
+        setActionMessage(
+          data.maxStudentsPerTeacher
+            ? `Cupo máximo por profesor actualizado a ${data.maxStudentsPerTeacher} alumnos.`
+            : 'Se quitó el tope máximo de alumnos por profesor en esta cohorte.'
+        );
+      }
+    } catch {
+      setError('Error de red al guardar cupo.');
+    } finally {
+      setSavingCohortCap(false);
+    }
+  }
+
+  async function handleToggleCohortTeacher(
+    teacherId: string,
+    nextActive: boolean
+  ) {
+    if (!cohortId) return;
+    setTogglingTeacherId(teacherId);
+    setError(null);
+    setActionMessage(null);
+
+    try {
+      const res = await fetch('/api/admin/cohort-teachers', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'toggle_teacher',
+          cohortId,
+          teacherId,
+          isActive: nextActive,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error ?? 'No se pudo actualizar el estado del profesor.');
+      } else if (data.record) {
+        setCohortTeachers((prev) => {
+          const exists = prev.some((c) => c.teacher_id === teacherId);
+          return exists
+            ? prev.map((c) => (c.teacher_id === teacherId ? data.record : c))
+            : [...prev, data.record];
+        });
+      }
+    } catch {
+      setError('Error de red al actualizar profesor.');
+    } finally {
+      setTogglingTeacherId(null);
+    }
+  }
+
+  async function handleToggleAllCohortTeachers(nextActive: boolean) {
+    if (!cohortId || teachers.length === 0) return;
+    setSavingCohortCap(true);
+    setError(null);
+    setActionMessage(null);
+    try {
+      const res = await fetch('/api/admin/cohort-teachers', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'activate_many',
+          cohortId,
+          teacherIds: teachers.map((t) => t.id),
+          isActive: nextActive,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error ?? 'No se pudieron actualizar los profesores.');
+      } else {
+        setCohortTeachers(data.records ?? []);
+        setActionMessage(
+          nextActive
+            ? 'Todos los profesores fueron activados en esta cohorte.'
+            : 'Todos los profesores fueron desactivados en esta cohorte.'
+        );
+      }
+    } catch {
+      setError('Error de red al actualizar profesores.');
+    } finally {
+      setSavingCohortCap(false);
+    }
+  }
+
+  async function handleSaveTeacherCap(teacherId: string) {
+    if (!cohortId) return;
+    setTogglingTeacherId(teacherId);
+    setError(null);
+    const raw = (teacherCapInputs[teacherId] ?? '').trim();
+    const parsed = raw ? Math.floor(Number(raw)) : null;
+
+    try {
+      const res = await fetch('/api/admin/cohort-teachers', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'set_teacher_cap',
+          cohortId,
+          teacherId,
+          maxStudents: parsed,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error ?? 'No se pudo guardar el cupo individual.');
+      } else if (data.record) {
+        setCohortTeachers((prev) => {
+          const exists = prev.some((c) => c.teacher_id === teacherId);
+          return exists
+            ? prev.map((c) => (c.teacher_id === teacherId ? data.record : c))
+            : [...prev, data.record];
+        });
+        setActionMessage('Cupo individual actualizado.');
+      }
+    } catch {
+      setError('Error de red al guardar cupo individual.');
+    } finally {
+      setTogglingTeacherId(null);
+    }
+  }
+
+  async function handleAutoAssignPending() {
+    if (!cohortId) return;
+    setAutoAssigning(true);
+    setError(null);
+    setActionMessage(null);
+
+    try {
+      const res = await fetch('/api/admin/auto-assign-teachers', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ cohortId, mode: 'unassigned_only' }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error ?? 'No se pudo ejecutar la asignación automática.');
+      } else {
+        setActionMessage(
+          data.remainingUnassigned > 0
+            ? `Se asignaron ${data.assignedCount} alumnos. Quedaron ${data.remainingUnassigned} sin asignar porque los profesores activos alcanzaron su cupo máximo.`
+            : `Se asignaron ${data.assignedCount} alumnos pendientes de forma equilibrada.`
+        );
+        router.refresh();
+      }
+    } catch {
+      setError('Error de red en la asignación automática.');
+    } finally {
+      setAutoAssigning(false);
+    }
   }
 
   async function handleUpdateRole(
@@ -524,6 +757,22 @@ export function PeopleManager({
         />
       )}
 
+      {actionMessage && (
+        <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-xs sm:text-sm text-emerald-800 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+            <span>{actionMessage}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setActionMessage(null)}
+            className="text-xs font-semibold text-emerald-700 hover:underline cursor-pointer"
+          >
+            Ocultar
+          </button>
+        </div>
+      )}
+
       {showAddTeacher && (
         <form
           onSubmit={handleCreateTeacher}
@@ -824,92 +1073,318 @@ export function PeopleManager({
       )}
 
       {/* Profesores */}
-      {coordTab === 'profesores' && (
-        <section className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
-          <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-            <h2 className="font-bold text-slate-900 flex items-center gap-2">
-              <UserCheck className="w-5 h-5 text-indigo-600" />
-              Profesores
-            </h2>
-            <span className="text-xs font-medium text-slate-500">
-              {teachers.length} profesores
-            </span>
-          </div>
-          {teachers.length === 0 ? (
-            <div className="p-8 text-center text-sm text-slate-500">
-              Todavía no hay profesores dados de alta.
-            </div>
-          ) : (
-            <div className="divide-y divide-slate-100">
-              {teachers.map((person) => (
-                <div
-                  key={person.id}
-                  className="px-6 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-                >
-                  <div className="min-w-0">
-                    <p className="font-medium text-sm text-slate-900 truncate">
-                      {person.full_name}
-                    </p>
-                    <p className="text-xs text-slate-500 break-words">
-                      {person.email}
-                      {person.dni ? ` · DNI ${person.dni}` : ''}
-                      {person.phone ? ` · Tel ${person.phone}` : ''}
-                    </p>
-                    {person.teaching_schedule &&
-                      person.teaching_schedule.length > 0 && (
-                        <p className="text-xs text-slate-400 mt-0.5 flex items-center gap-1">
-                          <Calendar className="w-3 h-3 shrink-0" />
-                          <span>
-                            {person.teaching_schedule
-                              .map((s) => `${s.day} (${s.schedule})`)
-                              .join(' · ')}
-                          </span>
-                        </p>
-                      )}
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2 shrink-0">
-                    <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-800">
-                      Profesor/a
+      {coordTab === 'profesores' && (() => {
+        const cohortTeacherMap = new Map(
+          cohortTeachers.map((ct) => [ct.teacher_id, ct])
+        );
+        const studentCountByTeacher = new Map<string, number>();
+        for (const s of students) {
+          if (s.assigned_teacher_id) {
+            studentCountByTeacher.set(
+              s.assigned_teacher_id,
+              (studentCountByTeacher.get(s.assigned_teacher_id) ?? 0) + 1
+            );
+          }
+        }
+        const activeCount = teachers.filter(
+          (t) => cohortTeacherMap.get(t.id)?.is_active
+        ).length;
+
+        return (
+          <section className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
+            <div className="px-6 py-4 border-b border-slate-100 space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <h2 className="font-bold text-slate-900 flex items-center gap-2">
+                    <UserCheck className="w-5 h-5 text-indigo-600" />
+                    Profesores
+                  </h2>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    {teachers.length} cargados ·{' '}
+                    <strong className="text-indigo-700">
+                      {activeCount} activos
+                    </strong>{' '}
+                    {cohortName ? `en ${cohortName}` : 'en la cohorte'}
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setImportRole('profesor')}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 px-3 py-1.5 text-xs font-semibold cursor-pointer"
+                  >
+                    <FileSpreadsheet className="w-3.5 h-3.5" />
+                    Importar profesores (Excel)
+                  </button>
+                  {cohortId && teachers.length > 0 && (
+                    <>
+                      <button
+                        type="button"
+                        disabled={savingCohortCap}
+                        onClick={() => handleToggleAllCohortTeachers(true)}
+                        className="rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 px-3 py-1.5 text-xs font-semibold cursor-pointer disabled:opacity-50"
+                      >
+                        Activar todos
+                      </button>
+                      <button
+                        type="button"
+                        disabled={savingCohortCap}
+                        onClick={() => handleToggleAllCohortTeachers(false)}
+                        className="rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 px-3 py-1.5 text-xs font-semibold cursor-pointer disabled:opacity-50"
+                      >
+                        Desactivar todos
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+
+              {cohortId && (
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl bg-slate-50 border border-slate-200 px-4 py-3">
+                  <div className="text-xs text-slate-600">
+                    <span className="font-semibold text-slate-800">
+                      Máximo de alumnos por profesor ({cohortName ?? 'Cohorte'}):
+                    </span>{' '}
+                    <span>
+                      {cohortMaxStudents
+                        ? `${cohortMaxStudents} alumnos`
+                        : 'Sin límite'}
                     </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="number"
+                      min={1}
+                      value={cohortCapInput}
+                      onChange={(e) => setCohortCapInput(e.target.value)}
+                      placeholder="Ej: 25 (vacío = sin tope)"
+                      className="w-44 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                    />
                     <button
                       type="button"
-                      disabled={roleUpdatingId === person.id}
-                      onClick={() => handleUpdateRole(person, 'coordinacion')}
-                      className="text-xs font-medium text-purple-700 bg-purple-50 hover:bg-purple-100 border border-purple-200 rounded-lg px-2.5 py-1 transition-colors cursor-pointer disabled:opacity-50"
+                      disabled={savingCohortCap}
+                      onClick={handleSaveCohortCap}
+                      className="inline-flex items-center gap-1 rounded-lg bg-slate-800 hover:bg-slate-900 text-white px-3 py-1.5 text-xs font-semibold cursor-pointer disabled:opacity-50"
                     >
-                      Promover a Coordinación
-                    </button>
-                    <button
-                      type="button"
-                      disabled={roleUpdatingId === person.id}
-                      onClick={() => handleRemoveTeacher(person)}
-                      className="text-xs font-medium text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg px-2.5 py-1 transition-colors cursor-pointer disabled:opacity-50"
-                    >
-                      Dar de baja
+                      {savingCohortCap && (
+                        <Loader2 className="w-3 h-3 animate-spin" />
+                      )}
+                      Guardar cupo
                     </button>
                   </div>
                 </div>
-              ))}
+              )}
             </div>
-          )}
-        </section>
-      )}
+
+            {teachers.length === 0 ? (
+              <div className="p-8 text-center text-sm text-slate-500">
+                Todavía no hay profesores dados de alta.
+              </div>
+            ) : (
+              <div className="divide-y divide-slate-100">
+                {teachers.map((person) => {
+                  const ct = cohortTeacherMap.get(person.id);
+                  const isActiveInCohort = Boolean(ct?.is_active);
+                  const assignedCount =
+                    studentCountByTeacher.get(person.id) ?? 0;
+                  const effectiveCap =
+                    ct?.max_students ?? cohortMaxStudents ?? null;
+                  const isFull =
+                    effectiveCap !== null && assignedCount >= effectiveCap;
+
+                  return (
+                    <div
+                      key={person.id}
+                      className="px-6 py-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3"
+                    >
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="font-medium text-sm text-slate-900 truncate">
+                            {person.full_name}
+                          </p>
+                          {cohortId && (
+                            <span
+                              className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${
+                                !isActiveInCohort
+                                  ? 'bg-slate-100 text-slate-600'
+                                  : isFull
+                                    ? 'bg-amber-100 text-amber-800'
+                                    : 'bg-emerald-100 text-emerald-800'
+                              }`}
+                            >
+                              {!isActiveInCohort
+                                ? 'Inactivo en cohorte'
+                                : isFull
+                                  ? 'Cupo completo'
+                                  : 'Activo en cohorte'}
+                            </span>
+                          )}
+                          <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700">
+                            {effectiveCap !== null
+                              ? `${assignedCount} / ${effectiveCap} alumnos`
+                              : `${assignedCount} alumnos`}
+                          </span>
+                        </div>
+                        <p className="text-xs text-slate-500 break-words mt-0.5">
+                          {person.email}
+                          {person.dni ? ` · DNI ${person.dni}` : ''}
+                          {person.phone ? ` · Tel ${person.phone}` : ''}
+                        </p>
+                        {person.teaching_schedule &&
+                          person.teaching_schedule.length > 0 && (
+                            <p className="text-xs text-slate-400 mt-0.5 flex items-center gap-1">
+                              <Calendar className="w-3 h-3 shrink-0" />
+                              <span>
+                                {person.teaching_schedule
+                                  .map((s) => `${s.day} (${s.schedule})`)
+                                  .join(' · ')}
+                              </span>
+                            </p>
+                          )}
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        {cohortId && (
+                          <>
+                            <div className="flex items-center gap-1">
+                              <input
+                                type="number"
+                                min={1}
+                                value={teacherCapInputs[person.id] ?? ''}
+                                onChange={(e) =>
+                                  setTeacherCapInputs((prev) => ({
+                                    ...prev,
+                                    [person.id]: e.target.value,
+                                  }))
+                                }
+                                placeholder={
+                                  cohortMaxStudents
+                                    ? `Tope (${cohortMaxStudents})`
+                                    : 'Tope indiv.'
+                                }
+                                title="Cupo máximo individual (opcional)"
+                                className="w-24 rounded-lg border border-slate-200 px-2 py-1 text-xs"
+                              />
+                              <button
+                                type="button"
+                                disabled={togglingTeacherId === person.id}
+                                onClick={() => handleSaveTeacherCap(person.id)}
+                                className="text-xs font-medium text-slate-600 hover:text-slate-900 border border-slate-200 rounded-lg px-2 py-1 cursor-pointer disabled:opacity-50"
+                              >
+                                OK
+                              </button>
+                            </div>
+
+                            <button
+                              type="button"
+                              disabled={togglingTeacherId === person.id}
+                              onClick={() =>
+                                handleToggleCohortTeacher(
+                                  person.id,
+                                  !isActiveInCohort
+                                )
+                              }
+                              className={`inline-flex items-center gap-1 text-xs font-semibold rounded-lg px-2.5 py-1 transition-colors cursor-pointer disabled:opacity-50 ${
+                                isActiveInCohort
+                                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100'
+                                  : 'bg-blue-600 text-white hover:bg-blue-700'
+                              }`}
+                            >
+                              <Power className="w-3 h-3" />
+                              {isActiveInCohort ? 'Desactivar' : 'Activar'}
+                            </button>
+                          </>
+                        )}
+
+                        <button
+                          type="button"
+                          disabled={roleUpdatingId === person.id}
+                          onClick={() =>
+                            handleUpdateRole(person, 'coordinacion')
+                          }
+                          className="text-xs font-medium text-purple-700 bg-purple-50 hover:bg-purple-100 border border-purple-200 rounded-lg px-2.5 py-1 transition-colors cursor-pointer disabled:opacity-50"
+                        >
+                          Promover
+                        </button>
+                        <button
+                          type="button"
+                          disabled={roleUpdatingId === person.id}
+                          onClick={() => handleRemoveTeacher(person)}
+                          className="text-xs font-medium text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg px-2.5 py-1 transition-colors cursor-pointer disabled:opacity-50"
+                        >
+                          Dar de baja
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+        );
+      })()}
 
       {/* Alumnos */}
-      {coordTab === 'alumnos' && (
-      <section className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
-        <div className="px-6 py-4 border-b border-slate-100 space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="font-bold text-slate-900 flex items-center gap-2">
-              <Users className="w-5 h-5 text-emerald-600" />
-              Alumnos inscriptos
-            </h2>
-            <span className="text-xs font-medium text-slate-500">
-              {filteredStudents.length === students.length
-                ? `${students.length} alumnos`
-                : `${filteredStudents.length} de ${students.length} alumnos`}
-            </span>
-          </div>
+      {coordTab === 'alumnos' && (() => {
+        const unassignedCount = students.filter(
+          (s) => !s.assigned_teacher_id
+        ).length;
+
+        return (
+          <section className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
+            <div className="px-6 py-4 border-b border-slate-100 space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <h2 className="font-bold text-slate-900 flex items-center gap-2">
+                    <Users className="w-5 h-5 text-emerald-600" />
+                    Alumnos inscriptos
+                  </h2>
+                  <span className="text-xs font-medium text-slate-500">
+                    {filteredStudents.length === students.length
+                      ? `${students.length} alumnos`
+                      : `${filteredStudents.length} de ${students.length} alumnos`}
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setImportRole('alumno')}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 px-3 py-1.5 text-xs font-semibold cursor-pointer"
+                  >
+                    <FileSpreadsheet className="w-3.5 h-3.5" />
+                    Importar alumnos (Excel)
+                  </button>
+
+                  {cohortId && unassignedCount > 0 && (
+                    <button
+                      type="button"
+                      disabled={autoAssigning}
+                      onClick={handleAutoAssignPending}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 text-xs font-semibold cursor-pointer disabled:opacity-50"
+                    >
+                      {autoAssigning ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <Sparkles className="w-3.5 h-3.5" />
+                      )}
+                      Asignar pendientes ({unassignedCount})
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {cohortId && unassignedCount > 0 && (
+                <div className="rounded-xl bg-amber-50 border border-amber-200 px-3.5 py-2.5 text-xs text-amber-800 flex items-center gap-2">
+                  <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+                  <span>
+                    Hay <strong>{unassignedCount}</strong> alumnos sin profesor
+                    asignado. Podés asignarlos automáticamente entre los
+                    profesores activos con cupo disponible.
+                  </span>
+                </div>
+              )}
 
           {students.length > 0 && (
             <div className="flex flex-col sm:flex-row gap-2.5">
@@ -1115,7 +1590,17 @@ export function PeopleManager({
           </>
         )}
       </section>
-      )}
+        );
+      })()}
+
+      <ExcelImportModal
+        open={importRole !== null}
+        onClose={() => setImportRole(null)}
+        role={importRole ?? 'alumno'}
+        cohortId={cohortId}
+        cohortName={cohortName}
+        onCompleted={() => router.refresh()}
+      />
     </div>
   );
 }
