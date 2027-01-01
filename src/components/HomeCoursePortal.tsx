@@ -135,7 +135,7 @@ export function HomeCoursePortal({
                 Sistema de Gestión de Cursos
               </span>
               <span className="text-xs text-slate-500 block">
-                Campus Virtual · EsencIA
+                Campus Virtual
               </span>
             </div>
           </div>
