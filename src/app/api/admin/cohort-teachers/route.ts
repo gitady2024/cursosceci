@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { assignPendingStudentsForCohort } from '@/lib/teacher-assignment';
 
 type CohortTeacherAction =
   | {
@@ -84,7 +85,12 @@ export async function POST(request: Request) {
       if (error) {
         return NextResponse.json({ error: error.message }, { status: 400 });
       }
-      return NextResponse.json({ ok: true, maxStudentsPerTeacher: cap });
+      const autoAssigned = await assignPendingStudentsForCohort(db, body.cohortId);
+      return NextResponse.json({
+        ok: true,
+        maxStudentsPerTeacher: cap,
+        autoAssigned,
+      });
     }
 
     if (body.action === 'toggle_teacher') {
@@ -107,7 +113,10 @@ export async function POST(request: Request) {
       if (error) {
         return NextResponse.json({ error: error.message }, { status: 400 });
       }
-      return NextResponse.json({ ok: true, record: data });
+      const autoAssigned = body.isActive
+        ? await assignPendingStudentsForCohort(db, body.cohortId)
+        : null;
+      return NextResponse.json({ ok: true, record: data, autoAssigned });
     }
 
     if (body.action === 'set_teacher_cap') {
@@ -139,7 +148,8 @@ export async function POST(request: Request) {
       if (error) {
         return NextResponse.json({ error: error.message }, { status: 400 });
       }
-      return NextResponse.json({ ok: true, record: data });
+      const autoAssigned = await assignPendingStudentsForCohort(db, body.cohortId);
+      return NextResponse.json({ ok: true, record: data, autoAssigned });
     }
 
     if (body.action === 'activate_many') {
@@ -165,7 +175,10 @@ export async function POST(request: Request) {
       if (error) {
         return NextResponse.json({ error: error.message }, { status: 400 });
       }
-      return NextResponse.json({ ok: true, records: data ?? [] });
+      const autoAssigned = body.isActive
+        ? await assignPendingStudentsForCohort(db, body.cohortId)
+        : null;
+      return NextResponse.json({ ok: true, records: data ?? [], autoAssigned });
     }
 
     return NextResponse.json({ error: 'Acción no válida' }, { status: 400 });

@@ -8,6 +8,7 @@ import {
   pickNextTeacherFromSlots,
   type TeacherCapacitySlot,
 } from '@/lib/teacher-assignment';
+import { sendOnboardingEmail } from '@/lib/onboarding-email';
 
 interface ImportRowInput {
   fullName: string;
@@ -16,6 +17,8 @@ interface ImportRowInput {
   phone?: string;
   department?: string;
   locality?: string;
+  preferredDay?: string;
+  preferredSchedule?: string;
   teacherEmail?: string;
 }
 
@@ -26,6 +29,7 @@ interface ImportUsersPayload {
   mustChangePassword?: boolean;
   activateInCohort?: boolean;
   autoAssignTeachers?: boolean;
+  sendWelcomeEmail?: boolean;
   rows: ImportRowInput[];
 }
 
@@ -58,6 +62,7 @@ export async function POST(request: Request) {
       passwordMode === 'dni' ? true : Boolean(body.mustChangePassword ?? true);
     const activateInCohort = Boolean(body.activateInCohort);
     const autoAssignTeachers = Boolean(body.autoAssignTeachers);
+    const sendWelcomeEmail = Boolean(body.sendWelcomeEmail ?? true);
     const rows = Array.isArray(body.rows) ? body.rows : [];
 
     if (rows.length === 0) {
@@ -106,6 +111,7 @@ export async function POST(request: Request) {
       dni: string;
       initialPassword: string;
       assignedTeacherName: string;
+      emailSent: boolean;
       status: 'created' | 'skipped' | 'error';
       message: string;
     }> = [];
@@ -130,6 +136,7 @@ export async function POST(request: Request) {
           dni,
           initialPassword: '',
           assignedTeacherName: '',
+          emailSent: false,
           status: 'error',
           message: 'Nombre o email inválido.',
         });
@@ -160,6 +167,7 @@ export async function POST(request: Request) {
           dni,
           initialPassword: '',
           assignedTeacherName: '',
+          emailSent: false,
           status: 'skipped',
           message:
             role === 'profesor' && cohortId
@@ -180,6 +188,7 @@ export async function POST(request: Request) {
             dni,
             initialPassword: '',
             assignedTeacherName: '',
+            emailSent: false,
             status: 'error',
             message:
               'DNI inválido para clave inicial (se requieren al menos 6 dígitos).',
@@ -207,7 +216,11 @@ export async function POST(request: Request) {
             if (slot) slot.currentCount += 1;
           }
         } else if (autoAssignTeachers && slots.length > 0) {
-          const chosen = pickNextTeacherFromSlots(slots);
+          const chosen = pickNextTeacherFromSlots(
+            slots,
+            raw.preferredDay,
+            raw.preferredSchedule
+          );
           if (chosen) {
             assignedTeacherId = chosen.teacherId;
             assignedTeacherName = chosen.teacherName;
@@ -227,6 +240,8 @@ export async function POST(request: Request) {
             phone: phone || null,
             department: department || null,
             locality: locality || null,
+            preferred_day: (raw.preferredDay ?? '').trim() || null,
+            preferred_schedule: (raw.preferredSchedule ?? '').trim() || null,
             cohort_id: cohortId,
             must_change_password: mustChangePassword,
             ...(assignedTeacherId
@@ -245,6 +260,7 @@ export async function POST(request: Request) {
             dni,
             initialPassword: '',
             assignedTeacherName: '',
+            emailSent: false,
             status: 'skipped',
             message: 'Ya existe una cuenta con este email.',
           });
@@ -256,6 +272,7 @@ export async function POST(request: Request) {
             dni,
             initialPassword: '',
             assignedTeacherName: '',
+            emailSent: false,
             status: 'error',
             message: msg,
           });
@@ -284,6 +301,24 @@ export async function POST(request: Request) {
         );
       }
 
+      let emailSent = false;
+      let emailNote = '';
+      if (sendWelcomeEmail) {
+        const mailRes = await sendOnboardingEmail({
+          toEmail: email,
+          fullName,
+          role,
+          passwordMode,
+          initialPassword,
+          mustChangePassword,
+          assignedTeacherName: assignedTeacherName || undefined,
+        });
+        emailSent = mailRes.sent;
+        if (!mailRes.sent && mailRes.error) {
+          emailNote = ` (Email no enviado: ${mailRes.error})`;
+        }
+      }
+
       created += 1;
       results.push({
         fullName,
@@ -291,10 +326,13 @@ export async function POST(request: Request) {
         dni,
         initialPassword,
         assignedTeacherName,
+        emailSent,
         status: 'created',
-        message: mustChangePassword
-          ? 'Creado (cambiará clave al ingresar).'
-          : 'Creado correctamente.',
+        message: `${
+          mustChangePassword
+            ? 'Creado (cambiará clave al ingresar)'
+            : 'Creado correctamente'
+        }${emailSent ? ' · Email enviado' : emailNote}`,
       });
     }
 

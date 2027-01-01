@@ -283,11 +283,16 @@ export function PeopleManager({
         setError(data.error ?? 'No se pudo guardar el cupo de la cohorte.');
       } else {
         setCohortMaxStudents(data.maxStudentsPerTeacher ?? null);
+        const assigned = data.autoAssigned?.assignedCount ?? 0;
+        const baseMsg = data.maxStudentsPerTeacher
+          ? `Cupo máximo por profesor actualizado a ${data.maxStudentsPerTeacher} alumnos.`
+          : 'Se quitó el tope máximo de alumnos por profesor en esta cohorte.';
         setActionMessage(
-          data.maxStudentsPerTeacher
-            ? `Cupo máximo por profesor actualizado a ${data.maxStudentsPerTeacher} alumnos.`
-            : 'Se quitó el tope máximo de alumnos por profesor en esta cohorte.'
+          assigned > 0
+            ? `${baseMsg} Se asignaron automáticamente ${assigned} alumnos pendientes.`
+            : baseMsg
         );
+        if (assigned > 0) router.refresh();
       }
     } catch {
       setError('Error de red al guardar cupo.');
@@ -326,6 +331,13 @@ export function PeopleManager({
             ? prev.map((c) => (c.teacher_id === teacherId ? data.record : c))
             : [...prev, data.record];
         });
+        const assigned = data.autoAssigned?.assignedCount ?? 0;
+        if (assigned > 0) {
+          setActionMessage(
+            `Profesor activado. Se asignaron automáticamente ${assigned} alumnos pendientes.`
+          );
+          router.refresh();
+        }
       }
     } catch {
       setError('Error de red al actualizar profesor.');
@@ -396,7 +408,13 @@ export function PeopleManager({
             ? prev.map((c) => (c.teacher_id === teacherId ? data.record : c))
             : [...prev, data.record];
         });
-        setActionMessage('Cupo individual actualizado.');
+        const assigned = data.autoAssigned?.assignedCount ?? 0;
+        setActionMessage(
+          assigned > 0
+            ? `Cupo individual actualizado. Se asignaron automáticamente ${assigned} alumnos pendientes.`
+            : 'Cupo individual actualizado.'
+        );
+        if (assigned > 0) router.refresh();
       }
     } catch {
       setError('Error de red al guardar cupo individual.');

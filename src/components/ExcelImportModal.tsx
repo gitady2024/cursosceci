@@ -19,6 +19,8 @@ interface ParsedImportRow {
   phone: string;
   department: string;
   locality: string;
+  preferredDay: string;
+  preferredSchedule: string;
   teacherEmail: string;
   clientError: string | null;
 }
@@ -29,6 +31,7 @@ interface ImportResultRow {
   dni: string;
   initialPassword: string;
   assignedTeacherName: string;
+  emailSent: boolean;
   status: 'created' | 'skipped' | 'error';
   message: string;
 }
@@ -74,6 +77,7 @@ export function ExcelImportModal({
   const [mustChangeRandom, setMustChangeRandom] = useState(true);
   const [activateInCohort, setActivateInCohort] = useState(false);
   const [autoAssignTeachers, setAutoAssignTeachers] = useState(true);
+  const [sendWelcomeEmail, setSendWelcomeEmail] = useState(true);
   const [importing, setImporting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [resultData, setResultData] = useState<{
@@ -103,6 +107,8 @@ export function ExcelImportModal({
             telefono: '2644987654',
             departamento: 'Capital',
             localidad: 'San Juan',
+            dia_preferido: 'Lunes',
+            horario_preferido: '10:00 a 12:00 hs.',
             profesor_email: '',
           },
         ];
@@ -170,6 +176,16 @@ export function ExcelImportModal({
         const phone = pickField(norm, ['telefono', 'celular', 'tel', 'phone']);
         const department = pickField(norm, ['departamento', 'depto']);
         const locality = pickField(norm, ['localidad', 'ciudad']);
+        const preferredDay = pickField(norm, [
+          'diapreferido',
+          'dia',
+          'diaclase',
+        ]);
+        const preferredSchedule = pickField(norm, [
+          'horariopreferido',
+          'horario',
+          'franjahoraria',
+        ]);
         const teacherEmail = pickField(norm, [
           'profesoremail',
           'emailprofesor',
@@ -187,6 +203,8 @@ export function ExcelImportModal({
           phone,
           department,
           locality,
+          preferredDay,
+          preferredSchedule,
           teacherEmail,
           clientError,
         };
@@ -228,6 +246,7 @@ export function ExcelImportModal({
             passwordMode === 'dni' ? true : mustChangeRandom,
           activateInCohort,
           autoAssignTeachers,
+          sendWelcomeEmail,
           rows: validRows.map((r) => ({
             fullName: r.fullName,
             email: r.email,
@@ -235,6 +254,8 @@ export function ExcelImportModal({
             phone: r.phone,
             department: r.department,
             locality: r.locality,
+            preferredDay: r.preferredDay,
+            preferredSchedule: r.preferredSchedule,
             teacherEmail: r.teacherEmail,
           })),
         }),
@@ -266,6 +287,7 @@ export function ExcelImportModal({
       ...(isTeacherImport
         ? {}
         : { 'Profesor asignado': r.assignedTeacherName || 'Sin asignar' }),
+      'Email enviado': r.emailSent ? 'Sí' : 'No',
       Estado:
         r.status === 'created'
           ? 'Creado'
@@ -405,7 +427,7 @@ export function ExcelImportModal({
                     Columnas:{' '}
                     {isTeacherImport
                       ? 'nombre, email, dni, telefono'
-                      : 'nombre, email, dni, telefono, departamento, localidad, profesor_email'}
+                      : 'nombre, email, dni, telefono, departamento, localidad, dia_preferido, horario_preferido, profesor_email'}
                   </p>
                 </div>
                 <button
@@ -524,10 +546,21 @@ export function ExcelImportModal({
                       onChange={(e) => setAutoAssignTeachers(e.target.checked)}
                       className="rounded border-slate-300"
                     />
-                    Asignar profesor automáticamente (respeta profesores activos
-                    y cupo máximo)
+                    Asignar profesor automáticamente según horario y cupo
+                    máximo
                   </label>
                 )}
+
+                <label className="flex items-center gap-2 text-xs text-slate-700 pt-1">
+                  <input
+                    type="checkbox"
+                    checked={sendWelcomeEmail}
+                    onChange={(e) => setSendWelcomeEmail(e.target.checked)}
+                    className="rounded border-slate-300"
+                  />
+                  Enviar email con instrucciones de ingreso y cambio de
+                  contraseña
+                </label>
               </div>
 
               {rows.length > 0 && (
