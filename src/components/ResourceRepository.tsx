@@ -67,19 +67,63 @@ function parseUnlockAt(
   };
 }
 
+function getLinkMeta(url: string): {
+  hostname: string;
+  label: string;
+  bg: string;
+  iconBg: string;
+  text: string;
+} {
+  let hostname = '';
+  try {
+    hostname = new URL(url).hostname.replace(/^www\./, '').toLowerCase();
+  } catch {
+    hostname = '';
+  }
+
+  if (hostname.includes('youtube.com') || hostname.includes('youtu.be')) {
+    return {
+      hostname,
+      label: 'Video de YouTube',
+      bg: 'from-rose-50 via-red-50 to-slate-50 border-rose-200',
+      iconBg: 'bg-rose-600',
+      text: 'text-rose-700',
+    };
+  }
+  if (hostname.includes('drive.google.com') || hostname.includes('docs.google.com')) {
+    return {
+      hostname,
+      label: 'Recurso en Google Drive',
+      bg: 'from-amber-50 via-yellow-50 to-slate-50 border-amber-200',
+      iconBg: 'bg-amber-600',
+      text: 'text-amber-700',
+    };
+  }
+  if (hostname.includes('meet.google.com')) {
+    return {
+      hostname,
+      label: 'Sala de Google Meet',
+      bg: 'from-emerald-50 via-teal-50 to-slate-50 border-emerald-200',
+      iconBg: 'bg-emerald-600',
+      text: 'text-emerald-700',
+    };
+  }
+  return {
+    hostname,
+    label: 'Enlace externo',
+    bg: 'from-blue-50 via-sky-50 to-slate-50 border-blue-200',
+    iconBg: 'bg-blue-600',
+    text: 'text-blue-700',
+  };
+}
+
 function LinkThumbnail({ url, title }: { url: string; title: string }) {
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [faviconFailed, setFaviconFailed] = useState(false);
 
-  const hostname = useMemo(() => {
-    try {
-      return new URL(url).hostname.replace(/^www\./, '');
-    } catch {
-      return '';
-    }
-  }, [url]);
+  const meta = useMemo(() => getLinkMeta(url), [url]);
 
   useEffect(() => {
     let cancelled = false;
@@ -112,20 +156,44 @@ function LinkThumbnail({ url, title }: { url: string; title: string }) {
 
   if (imageUrl && !failed) {
     return (
-      <a
-        href={url}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="block mt-3 overflow-hidden rounded-xl border border-slate-200 bg-slate-100"
-      >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={imageUrl}
-          alt={`Vista previa de ${title}`}
-          onError={() => setFailed(true)}
-          className="w-full h-40 object-cover hover:scale-[1.01] transition-transform"
-        />
-      </a>
+      <div className="mt-3 space-y-2.5">
+        <a
+          href={url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="block overflow-hidden rounded-xl border border-slate-200 bg-slate-100"
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={imageUrl}
+            alt={`Vista previa de ${title}`}
+            onError={() => setFailed(true)}
+            className="w-full h-40 object-cover hover:scale-[1.01] transition-transform"
+          />
+        </a>
+        <a
+          href={url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={`rounded-xl border bg-gradient-to-r ${meta.bg} px-4 py-3 flex items-center gap-3 hover:brightness-[0.98] transition`}
+        >
+          <div
+            className={`w-10 h-10 rounded-lg ${meta.iconBg} text-white flex items-center justify-center shrink-0 shadow-xs`}
+          >
+            <Link2 className="w-5 h-5" />
+          </div>
+          <div className="min-w-0">
+            <span
+              className={`text-[10px] font-bold uppercase tracking-wider ${meta.text} block`}
+            >
+              {meta.label}
+            </span>
+            <span className="text-xs font-medium text-slate-700 truncate block">
+              {meta.hostname ? `${title} · ${meta.hostname}` : title}
+            </span>
+          </div>
+        </a>
+      </div>
     );
   }
 
@@ -134,14 +202,14 @@ function LinkThumbnail({ url, title }: { url: string; title: string }) {
       href={url}
       target="_blank"
       rel="noopener noreferrer"
-      className="mt-3 h-40 rounded-xl border border-blue-100 bg-gradient-to-br from-blue-50 via-sky-50 to-indigo-50 flex flex-col items-center justify-center gap-2 px-4 text-center hover:brightness-[0.98] transition"
+      className={`mt-3 h-40 rounded-xl border bg-gradient-to-br ${meta.bg} flex flex-col items-center justify-center gap-2 px-4 text-center hover:brightness-[0.98] transition`}
     >
       <div className="w-11 h-11 rounded-xl bg-white border border-blue-100 shadow-xs flex items-center justify-center overflow-hidden">
-        {hostname && !faviconFailed ? (
+        {meta.hostname && !faviconFailed ? (
           /* eslint-disable-next-line @next/next/no-img-element */
           <img
-            src={`https://www.google.com/s2/favicons?domain=${encodeURIComponent(hostname)}&sz=64`}
-            alt={hostname}
+            src={`https://www.google.com/s2/favicons?domain=${encodeURIComponent(meta.hostname)}&sz=64`}
+            alt={meta.hostname}
             onError={() => setFaviconFailed(true)}
             className="w-6 h-6 object-contain"
           />
@@ -150,8 +218,10 @@ function LinkThumbnail({ url, title }: { url: string; title: string }) {
         )}
       </div>
       <div className="min-w-0 max-w-full">
-        <span className="text-[10px] font-bold uppercase tracking-wider text-blue-700 block truncate">
-          {hostname || 'Enlace externo'}
+        <span
+          className={`text-[10px] font-bold uppercase tracking-wider ${meta.text} block truncate`}
+        >
+          {meta.hostname ? `${meta.label} · ${meta.hostname}` : meta.label}
         </span>
         <span className="text-xs font-medium text-slate-700 line-clamp-1 block mt-0.5">
           {title}
@@ -193,18 +263,37 @@ function ResourceVisualThumbnail({
 
   if (resource.resource_type === 'file' && isImage && imgUrl) {
     return (
-      <button
-        type="button"
-        onClick={onOpen}
-        className="block w-full mt-3 overflow-hidden rounded-xl border border-slate-200 bg-slate-100 cursor-pointer"
-      >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={imgUrl}
-          alt={resource.title}
-          className="w-full h-40 object-cover hover:scale-[1.01] transition-transform"
-        />
-      </button>
+      <div className="mt-3 space-y-2.5">
+        <button
+          type="button"
+          onClick={onOpen}
+          className="block w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-100 cursor-pointer"
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={imgUrl}
+            alt={resource.title}
+            className="w-full h-40 object-cover hover:scale-[1.01] transition-transform"
+          />
+        </button>
+        <button
+          type="button"
+          onClick={onOpen}
+          className="w-full text-left rounded-xl border border-violet-200 bg-gradient-to-r from-violet-50 via-purple-50 to-slate-50 px-4 py-3 flex items-center gap-3 hover:brightness-[0.98] transition cursor-pointer"
+        >
+          <div className="w-10 h-10 rounded-lg bg-violet-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+            <ImageIcon className="w-5 h-5" />
+          </div>
+          <div className="min-w-0">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-violet-700 block">
+              Imagen adjunta
+            </span>
+            <span className="text-xs font-medium text-slate-700 truncate block">
+              {resource.file_name ?? resource.title}
+            </span>
+          </div>
+        </button>
+      </div>
     );
   }
 
