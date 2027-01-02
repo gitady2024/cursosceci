@@ -23,6 +23,7 @@ async function PersonasContent() {
     drive_file_url: string | null;
     email_sent: boolean;
     issued_at: string;
+    student_downloaded_at: string | null;
   }> = [];
   let studentCertificate: {
     issuedAt: string;
@@ -71,7 +72,9 @@ async function PersonasContent() {
       cohort
         ? supabase
             .from('certificate_issues')
-            .select('student_id, drive_file_url, email_sent, issued_at')
+            .select(
+              'student_id, drive_file_url, email_sent, issued_at, student_downloaded_at'
+            )
             .eq('cohort_id', cohort.id)
             .returns<
               Array<{
@@ -79,6 +82,7 @@ async function PersonasContent() {
                 drive_file_url: string | null;
                 email_sent: boolean;
                 issued_at: string;
+                student_downloaded_at: string | null;
               }>
             >()
         : Promise.resolve({
@@ -87,6 +91,7 @@ async function PersonasContent() {
               drive_file_url: string | null;
               email_sent: boolean;
               issued_at: string;
+              student_downloaded_at: string | null;
             }>,
           }),
     ]);

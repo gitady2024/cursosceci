@@ -89,6 +89,7 @@ export function PeopleManager({
     drive_file_url: string | null;
     email_sent: boolean;
     issued_at: string;
+    student_downloaded_at?: string | null;
   }>;
   studentCertificate?: {
     issuedAt: string;
@@ -1785,6 +1786,18 @@ export function PeopleManager({
                                 ? 'Certificado: Generado'
                                 : 'Certificado: No emitido'}
                           </span>
+                          {certIssue?.student_downloaded_at && (
+                            <span
+                              title={`Descargado el ${new Date(certIssue.student_downloaded_at).toLocaleString('es-AR')}`}
+                              className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800"
+                            >
+                              Descargado por alumno (
+                              {new Date(
+                                certIssue.student_downloaded_at
+                              ).toLocaleDateString('es-AR')}
+                              )
+                            </span>
+                          )}
                           {certIssue?.drive_file_url && (
                             <a
                               href={certIssue.drive_file_url}
