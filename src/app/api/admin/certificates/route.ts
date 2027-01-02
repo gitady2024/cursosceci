@@ -439,9 +439,37 @@ export async function POST(request: Request) {
         try {
           await sendWorkspaceEmail({
             toEmail: student.email,
-            subject: `Tu Certificado — ${cohort.name}`,
-            textBody: `Hola ${student.fullName},\n\n¡Felicitaciones! Completaste todos los requisitos de ${cohort.name}.\nAdjuntamos tu certificado en formato PDF.\n\nSaludos,\nCoordinación — Cursos CECI`,
-            htmlBody: `<div style="font-family:Arial,sans-serif;color:#1e293b;max-width:560px;margin:0 auto;padding:20px;border:1px solid #e2e8f0;border-radius:12px;"><h2 style="margin:0 0 12px;color:#0f172a;font-size:18px;">¡Felicitaciones, ${student.fullName}!</h2><p style="margin:0 0 12px;">Completaste todos los requisitos de <strong>${cohort.name}</strong> (asistencia a las dos clases sincrónicas, evaluación aprobada y encuesta).</p><p style="margin:0 0 12px;">Adjuntamos tu certificado en formato PDF.</p><p style="margin:0;font-size:12px;color:#64748b;">Coordinación — Cursos CECI</p></div>`,
+            subject:
+              'Felicitaciones..!! Ya tienes tu Certificado del Curso IA Esencia',
+            textBody: `Hola, ${student.fullName}.
+Esperamos te encuentres muy bien.
+
+Nos contactamos con vos para darte una excelente noticia. Tu certificado del Curso Alfabetización en IA Esencia de la ${cohort.name} está listo y podés descargarlo ahora mismo. Felicitaciones.!
+No te olvides de compartirlo en tus redes sociales.
+
+Creemos que tu experiencia es un ejemplo para muchas personas que probablemente desean replicarla. Por ello, en caso que lo consideres pertinente, te invitamos a enviar una foto selfie junto a tu certificado, para promoverla junto a muchas más. La dirección de envío es coordinador.eidos@gmail.com. Pronto recibirás invitaciones a participar en nuevos cursos.
+Un gran saludo.
+
+Equipo de Coordinación
+Cursos EIDOS GLOBAL
+CECI San Juan
+Dirección de Economía del Conocimiento
+Gobierno de San Juan.`,
+            htmlBody: `<div style="font-family:Arial,sans-serif;color:#1e293b;max-width:600px;margin:0 auto;padding:24px;border:1px solid #e2e8f0;border-radius:12px;line-height:1.6;">
+  <p style="margin:0 0 8px;">Hola, <strong>${student.fullName}</strong>.</p>
+  <p style="margin:0 0 16px;">Esperamos te encuentres muy bien.</p>
+  <p style="margin:0 0 8px;">Nos contactamos con vos para darte una excelente noticia. Tu certificado del Curso Alfabetización en IA Esencia de la <strong>${cohort.name}</strong> está listo y podés descargarlo ahora mismo. Felicitaciones.!</p>
+  <p style="margin:0 0 16px;">No te olvides de compartirlo en tus redes sociales.</p>
+  <p style="margin:0 0 16px;">Creemos que tu experiencia es un ejemplo para muchas personas que probablemente desean replicarla. Por ello, en caso que lo consideres pertinente, te invitamos a enviar una foto selfie junto a tu certificado, para promoverla junto a muchas más. La dirección de envío es <a href="mailto:coordinador.eidos@gmail.com" style="color:#2563eb;">coordinador.eidos@gmail.com</a>. Pronto recibirás invitaciones a participar en nuevos cursos.</p>
+  <p style="margin:0 0 16px;">Un gran saludo.</p>
+  <p style="margin:0;font-size:13px;color:#475569;">
+    <strong>Equipo de Coordinación</strong><br/>
+    Cursos EIDOS GLOBAL<br/>
+    CECI San Juan<br/>
+    Dirección de Economía del Conocimiento<br/>
+    Gobierno de San Juan.
+  </p>
+</div>`,
             attachments: [
               {
                 filename: pdfFileName,
