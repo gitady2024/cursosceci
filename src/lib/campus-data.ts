@@ -30,95 +30,72 @@ export const getCampusContext = cache(async function getCampusContext() {
   const selectedCourseId = cookieStore.get(COURSE_COOKIE_NAME)?.value;
   const selectedCohortId = cookieStore.get(COHORT_COOKIE_NAME)?.value;
 
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('*')
-    .eq('id', userId)
-    .single<Profile>();
+  const [
+    { data: profile },
+    { data: allCoursesData },
+    { data: allCohortsData },
+    { data: myEnrollments },
+  ] = await Promise.all([
+    supabase
+      .from('profiles')
+      .select('*')
+      .eq('id', userId)
+      .single<Profile>(),
+    supabase
+      .from('courses')
+      .select('*')
+      .order('created_at', { ascending: true })
+      .returns<Course[]>(),
+    supabase
+      .from('cohorts')
+      .select('*')
+      .order('created_at', { ascending: true })
+      .returns<Cohort[]>(),
+    supabase
+      .from('enrollments')
+      .select('course_id, cohort_id')
+      .eq('user_id', userId),
+  ]);
 
   if (!profile) {
     redirect('/login');
   }
 
+  const allCourses = allCoursesData ?? [];
+  const allCohorts = allCohortsData ?? [];
+
   let allCourseCohorts: Cohort[] = [];
   let availableCourses: Course[] = [];
 
   if (profile.role === 'coordinacion') {
-    const [{ data: coursesData }, { data: cohortsData }] = await Promise.all([
-      supabase
-        .from('courses')
-        .select('*')
-        .order('created_at', { ascending: true })
-        .returns<Course[]>(),
-      supabase
-        .from('cohorts')
-        .select('*, courses(*)')
-        .order('created_at', { ascending: true })
-        .returns<Cohort[]>(),
-    ]);
-    availableCourses = coursesData ?? [];
-    allCourseCohorts = cohortsData ?? [];
+    availableCourses = allCourses;
+    allCourseCohorts = allCohorts;
   } else {
-    const { data: myEnrollments } = await supabase
-      .from('enrollments')
-      .select('course_id, cohort_id')
-      .eq('user_id', userId);
-
-    const cohortIds = (myEnrollments ?? [])
-      .map((e: { cohort_id: string | null }) => e.cohort_id)
-      .filter((id: string | null): id is string => Boolean(id));
-
-    const courseIds = Array.from(
-      new Set(
-        (myEnrollments ?? [])
-          .map((e: { course_id: string | null }) => e.course_id)
-          .filter((id: string | null): id is string => Boolean(id))
-      )
+    const cohortIdSet = new Set(
+      (myEnrollments ?? [])
+        .map((e: { cohort_id: string | null }) => e.cohort_id)
+        .filter((id: string | null): id is string => Boolean(id))
     );
 
-    const [{ data: enrolledCourses }, { data: enrolledCohorts }] =
-      await Promise.all([
-        courseIds.length > 0
-          ? supabase
-              .from('courses')
-              .select('*')
-              .in('id', courseIds)
-              .order('created_at', { ascending: true })
-              .returns<Course[]>()
-          : Promise.resolve({ data: [] as Course[] }),
-        cohortIds.length > 0
-          ? supabase
-              .from('cohorts')
-              .select('*, courses(*)')
-              .in('id', cohortIds)
-              .order('created_at', { ascending: true })
-              .returns<Cohort[]>()
-          : Promise.resolve({ data: [] as Cohort[] }),
-      ]);
-    availableCourses = enrolledCourses ?? [];
-    allCourseCohorts = enrolledCohorts ?? [];
+    const courseIdSet = new Set(
+      (myEnrollments ?? [])
+        .map((e: { course_id: string | null }) => e.course_id)
+        .filter((id: string | null): id is string => Boolean(id))
+    );
+
+    availableCourses = allCourses.filter((c) => courseIdSet.has(c.id));
+    allCourseCohorts = allCohorts.filter((ch) => cohortIdSet.has(ch.id));
 
     if (availableCourses.length === 0) {
-      const { data: activeCourses } = await supabase
-        .from('courses')
-        .select('*')
-        .eq('is_active', true)
-        .order('created_at', { ascending: true })
-        .limit(1)
-        .returns<Course[]>();
-      availableCourses = activeCourses ?? [];
+      const firstActive = allCourses.find((c) => c.is_active);
+      if (firstActive) availableCourses = [firstActive];
     }
 
     if (allCourseCohorts.length === 0 && availableCourses[0]) {
-      const { data: activeCohorts } = await supabase
-        .from('cohorts')
-        .select('*, courses(*)')
-        .eq('course_id', availableCourses[0].id)
-        .eq('is_active', true)
-        .order('created_at', { ascending: true })
-        .limit(1)
-        .returns<Cohort[]>();
-      allCourseCohorts = activeCohorts ?? [];
+      const firstActiveCohort = allCohorts.find(
+        (ch) => ch.course_id === availableCourses[0].id && ch.is_active
+      );
+      if (firstActiveCohort) allCourseCohorts = [firstActiveCohort];
     }
   }
 

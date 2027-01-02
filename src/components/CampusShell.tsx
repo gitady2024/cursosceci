@@ -118,7 +118,7 @@ export function CampusShell({
       window.removeEventListener('focus', handleRefreshEvent);
       window.removeEventListener('consultations-updated', handleRefreshEvent);
     };
-  }, [cohort?.id, pathname, profile.id, profile.role]);
+  }, [cohort?.id, profile.id, profile.role]);
 
   const navItems = isCoord
     ? [

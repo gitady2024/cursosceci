@@ -45,7 +45,12 @@ async function PersonasContent() {
         .select('*')
         .order('created_at', { ascending: false })
         .returns<Profile[]>(),
-      supabase.from('exam_attempts').select('*').returns<ExamAttempt[]>(),
+      supabase
+        .from('exam_attempts')
+        .select(
+          'id, exam_id, student_id, score, max_score, percentage, passed, submitted_at'
+        )
+        .returns<ExamAttempt[]>(),
       cohort
         ? supabase
             .from('enrollments')
