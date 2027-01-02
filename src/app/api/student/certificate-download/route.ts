@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { generateCertificatePdfBuffer } from '@/lib/certificate-pdf';
+import { getStudentCertificateStatus } from '@/lib/student-certificate';
 
 export async function GET(request: Request) {
   try {
@@ -47,37 +48,14 @@ export async function GET(request: Request) {
         ? createAdminClient()
         : supabase;
 
-    const { data: issue } = await db
-      .from('certificate_issues')
-      .select('id, student_downloaded_at')
-      .eq('cohort_id', cohortId)
-      .eq('student_id', profile.id)
-      .maybeSingle<{ id: string; student_downloaded_at: string | null }>();
-
-    if (!issue) {
-      return NextResponse.json(
-        { error: 'Tu certificado aún no fue emitido.' },
-        { status: 404 }
-      );
-    }
-
-    if (issue.student_downloaded_at) {
-      return NextResponse.json(
-        {
-          error:
-            'Ya descargaste tu certificado anteriormente. Solo se permite una única descarga.',
-        },
-        { status: 403 }
-      );
-    }
-
     const { data: template } = await db
       .from('certificate_templates')
       .select(
-        'image_path, text_template, text_y_percent, font_size, text_color, cover_placeholder'
+        'course_id, image_path, text_template, text_y_percent, font_size, text_color, cover_placeholder'
       )
       .eq('cohort_id', cohortId)
       .maybeSingle<{
+        course_id: string;
         image_path: string;
         text_template: string;
         text_y_percent: number;
@@ -91,6 +69,38 @@ export async function GET(request: Request) {
         { error: 'No se encontró el modelo de certificado.' },
         { status: 404 }
       );
+    }
+
+    const { data: issue } = await db
+      .from('certificate_issues')
+      .select('id, student_downloaded_at')
+      .eq('cohort_id', cohortId)
+      .eq('student_id', profile.id)
+      .maybeSingle<{ id: string; student_downloaded_at?: string | null }>();
+
+    if (issue?.student_downloaded_at) {
+      return NextResponse.json(
+        {
+          error:
+            'Ya descargaste tu certificado anteriormente. Solo se permite una única descarga.',
+        },
+        { status: 403 }
+      );
+    }
+
+    if (!issue) {
+      const status = await getStudentCertificateStatus(
+        supabase,
+        cohortId,
+        template.course_id,
+        profile.id
+      );
+      if (!status?.available) {
+        return NextResponse.json(
+          { error: 'Todavía no cumplís todos los requisitos para descargar el certificado.' },
+          { status: 403 }
+        );
+      }
     }
 
     const { data: imgBlob, error: dlErr } = await db.storage
@@ -126,22 +136,42 @@ export async function GET(request: Request) {
     });
 
     // Atomically mark as downloaded once
-    const { data: claimed, error: claimErr } = await db
-      .from('certificate_issues')
-      .update({ student_downloaded_at: new Date().toISOString() })
-      .eq('id', issue.id)
-      .is('student_downloaded_at', null)
-      .select('id')
-      .maybeSingle();
+    const now = new Date().toISOString();
+    if (issue) {
+      const { data: claimed, error: claimErr } = await db
+        .from('certificate_issues')
+        .update({ student_downloaded_at: now })
+        .eq('id', issue.id)
+        .is('student_downloaded_at', null)
+        .select('id')
+        .maybeSingle();
 
-    if (claimErr || !claimed) {
-      return NextResponse.json(
-        {
-          error:
-            'El certificado ya fue descargado. Solo se permite una única descarga.',
-        },
-        { status: 403 }
-      );
+      if (claimErr || !claimed) {
+        return NextResponse.json(
+          {
+            error:
+              'El certificado ya fue descargado. Solo se permite una única descarga.',
+          },
+          { status: 403 }
+        );
+      }
+    } else {
+      const { error: insertErr } = await db.from('certificate_issues').insert({
+        cohort_id: cohortId,
+        student_id: profile.id,
+        email_sent: false,
+        issued_at: now,
+        student_downloaded_at: now,
+      });
+      if (insertErr) {
+        return NextResponse.json(
+          {
+            error:
+              'El certificado ya fue descargado. Solo se permite una única descarga.',
+          },
+          { status: 403 }
+        );
+      }
     }
 
     const safeFileName = `Certificado ${profile.full_name}.pdf`.replace(

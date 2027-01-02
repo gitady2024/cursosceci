@@ -2,6 +2,7 @@ import { Suspense } from 'react';
 import { CampusPageFallback } from '@/components/CampusPageFallback';
 import { PeopleManager } from '@/components/PeopleManager';
 import { getCampusContext } from '@/lib/campus-data';
+import { getStudentCertificateStatus } from '@/lib/student-certificate';
 import type {
   CohortTeacher,
   Enrollment,
@@ -160,23 +161,20 @@ async function PersonasContent() {
             .eq('role', 'profesor')
             .returns<Profile[]>()
         : Promise.resolve({ data: [] as Profile[] }),
-      cohort?.id
-        ? supabase
-            .from('certificate_issues')
-            .select('issued_at, student_downloaded_at')
-            .eq('cohort_id', cohort.id)
-            .eq('student_id', profile.id)
-            .maybeSingle<{
-              issued_at: string;
-              student_downloaded_at: string | null;
-            }>()
-        : Promise.resolve({ data: null }),
+      cohort?.id && course?.id
+        ? getStudentCertificateStatus(
+            supabase,
+            cohort.id,
+            course.id,
+            profile.id
+          )
+        : Promise.resolve(null),
     ]);
     initialPeople = teacher ?? [];
-    if (certRes.data) {
+    if (certRes) {
       studentCertificate = {
-        issuedAt: certRes.data.issued_at,
-        studentDownloadedAt: certRes.data.student_downloaded_at,
+        issuedAt: new Date().toISOString(),
+        studentDownloadedAt: certRes.downloadedAt,
       };
     }
   }

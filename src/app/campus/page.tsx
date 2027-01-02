@@ -2,6 +2,7 @@ import { Suspense } from 'react';
 import { CampusPageFallback } from '@/components/CampusPageFallback';
 import { StreamBoard } from '@/components/StreamBoard';
 import { getCampusContext } from '@/lib/campus-data';
+import { getStudentCertificateStatus } from '@/lib/student-certificate';
 import type { Announcement, CourseModule } from '@/types/database';
 
 async function CampusHomeContent() {
@@ -42,24 +43,21 @@ async function CampusHomeContent() {
             .limit(5)
             .returns<CourseModule[]>()
         : Promise.resolve({ data: [] }),
-      profile.role === 'alumno' && cohort?.id
-        ? supabase
-            .from('certificate_issues')
-            .select('issued_at, student_downloaded_at')
-            .eq('cohort_id', cohort.id)
-            .eq('student_id', profile.id)
-            .maybeSingle<{
-              issued_at: string;
-              student_downloaded_at: string | null;
-            }>()
-        : Promise.resolve({ data: null }),
+      profile.role === 'alumno' && cohort?.id && course?.id
+        ? getStudentCertificateStatus(
+            supabase,
+            cohort.id,
+            course.id,
+            profile.id
+          )
+        : Promise.resolve(null),
     ]);
 
   const studentCertificate =
-    profile.role === 'alumno' && studentCertRes.data
+    profile.role === 'alumno' && studentCertRes
       ? {
-          issuedAt: studentCertRes.data.issued_at,
-          studentDownloadedAt: studentCertRes.data.student_downloaded_at,
+          issuedAt: new Date().toISOString(),
+          studentDownloadedAt: studentCertRes.downloadedAt,
         }
       : null;
 
