@@ -90,6 +90,7 @@ export function PeopleManager({
     email_sent: boolean;
     issued_at: string;
     student_downloaded_at?: string | null;
+    verification_code?: string | null;
   }>;
   studentCertificate?: {
     issuedAt: string;
@@ -1806,6 +1807,18 @@ export function PeopleManager({
                               className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-800 transition-colors"
                             >
                               Ver en Drive
+                              <ExternalLink className="w-3 h-3" />
+                            </a>
+                          )}
+                          {certIssue?.verification_code && (
+                            <a
+                              href={`/validar/${encodeURIComponent(certIssue.verification_code)}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              title="Abrir página pública de validación"
+                              className="inline-flex items-center gap-1 text-xs font-mono font-semibold px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 transition-colors"
+                            >
+                              {certIssue.verification_code}
                               <ExternalLink className="w-3 h-3" />
                             </a>
                           )}

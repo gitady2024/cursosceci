@@ -1,7 +1,10 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
-import { generateCertificatePdfBuffer } from '@/lib/certificate-pdf';
+import {
+  generateCertificatePdfBuffer,
+  generateVerificationCode,
+} from '@/lib/certificate-pdf';
 import {
   ensureDriveFolder,
   isGoogleWorkspaceConfigured,
@@ -30,6 +33,7 @@ interface CertificateIssueRow {
   drive_file_url: string | null;
   email_sent: boolean;
   issued_at: string;
+  verification_code?: string | null;
 }
 
 async function getAuthorizedContext() {
@@ -163,6 +167,7 @@ async function loadCohortEligibility(
         driveFileUrl: issue?.drive_file_url ?? null,
         emailSent: issue?.email_sent ?? false,
         issuedAt: issue?.issued_at ?? null,
+        verificationCode: issue?.verification_code ?? null,
       };
     })
     .filter((x): x is NonNullable<typeof x> => x !== null)
@@ -413,9 +418,15 @@ export async function POST(request: Request) {
       error?: string;
     }> = [];
 
+    const verifyBaseUrl =
+      process.env.NEXT_PUBLIC_SITE_URL || new URL(request.url).origin;
+
     for (const student of targets) {
       try {
-        const pdfBuffer = generateCertificatePdfBuffer({
+        const verificationCode =
+          student.verificationCode || generateVerificationCode();
+
+        const pdfBuffer = await generateCertificatePdfBuffer({
           imageBase64,
           imageFormat,
           textTemplate: template.text_template,
@@ -425,6 +436,8 @@ export async function POST(request: Request) {
           coverPlaceholder: Boolean(template.cover_placeholder),
           studentName: student.fullName,
           studentDni: student.dni,
+          verificationCode,
+          verifyBaseUrl,
         });
 
         const pdfFileName = `Certificado ${student.fullName}.pdf`;
@@ -493,6 +506,7 @@ Gobierno de San Juan.`,
             email_sent: emailOk,
             issued_by: auth.user.id,
             issued_at: new Date().toISOString(),
+            verification_code: verificationCode,
           },
           { onConflict: 'cohort_id,student_id' }
         );

@@ -1,4 +1,10 @@
+import { randomBytes } from 'crypto';
 import { jsPDF } from 'jspdf';
+import QRCode from 'qrcode';
+
+export function generateVerificationCode(): string {
+  return `CECI-${randomBytes(5).toString('hex').toUpperCase()}`;
+}
 
 function hexToRgb(hex: string): [number, number, number] {
   const clean = hex.replace('#', '').trim();
@@ -25,7 +31,7 @@ export function renderCertificateText(
     .replace(/<<\s*dni\s*>>/gi, safeDni);
 }
 
-export function generateCertificatePdfBuffer({
+export async function generateCertificatePdfBuffer({
   imageBase64,
   imageFormat,
   textTemplate,
@@ -35,6 +41,8 @@ export function generateCertificatePdfBuffer({
   coverPlaceholder,
   studentName,
   studentDni,
+  verificationCode,
+  verifyBaseUrl,
 }: {
   imageBase64: string;
   imageFormat: 'PNG' | 'JPEG';
@@ -45,7 +53,9 @@ export function generateCertificatePdfBuffer({
   coverPlaceholder: boolean;
   studentName: string;
   studentDni: string | null | undefined;
-}): Buffer {
+  verificationCode?: string | null;
+  verifyBaseUrl?: string;
+}): Promise<Buffer> {
   const pageW = 297;
   const pageH = 210;
 
@@ -75,6 +85,45 @@ export function generateCertificatePdfBuffer({
 
   const line = renderCertificateText(textTemplate, studentName, studentDni);
   doc.text(line, pageW / 2, yMm, { align: 'center', baseline: 'middle' });
+
+  if (verificationCode) {
+    const base = (verifyBaseUrl || 'https://cursosceci.com').replace(/\/+$/, '');
+    const verifyUrl = `${base}/validar/${encodeURIComponent(verificationCode)}`;
+    const qrDataUrl = await QRCode.toDataURL(verifyUrl, {
+      width: 220,
+      margin: 1,
+      color: { dark: '#0f172a', light: '#ffffff' },
+    });
+
+    const boxW = 24;
+    const boxH = 29;
+    const boxX = pageW - boxW - 7;
+    const boxY = pageH - boxH - 6;
+
+    doc.setFillColor(255, 255, 255);
+    doc.setDrawColor(203, 213, 225);
+    doc.setLineWidth(0.25);
+    doc.roundedRect(boxX, boxY, boxW, boxH, 1.5, 1.5, 'FD');
+
+    const qrSize = 19;
+    const qrX = boxX + (boxW - qrSize) / 2;
+    const qrY = boxY + 1.5;
+    doc.addImage(qrDataUrl, 'PNG', qrX, qrY, qrSize, qrSize);
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(5);
+    doc.setTextColor(71, 85, 105);
+    doc.text('Validar certificado', boxX + boxW / 2, qrY + qrSize + 2.5, {
+      align: 'center',
+    });
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(5.2);
+    doc.setTextColor(15, 23, 42);
+    doc.text(verificationCode, boxX + boxW / 2, qrY + qrSize + 5.2, {
+      align: 'center',
+    });
+  }
 
   return Buffer.from(doc.output('arraybuffer'));
 }

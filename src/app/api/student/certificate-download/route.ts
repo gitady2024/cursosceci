@@ -1,7 +1,10 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
-import { generateCertificatePdfBuffer } from '@/lib/certificate-pdf';
+import {
+  generateCertificatePdfBuffer,
+  generateVerificationCode,
+} from '@/lib/certificate-pdf';
 import { getStudentCertificateStatus } from '@/lib/student-certificate';
 
 export async function GET(request: Request) {
@@ -73,10 +76,14 @@ export async function GET(request: Request) {
 
     const { data: issue } = await db
       .from('certificate_issues')
-      .select('id, student_downloaded_at')
+      .select('id, student_downloaded_at, verification_code')
       .eq('cohort_id', cohortId)
       .eq('student_id', profile.id)
-      .maybeSingle<{ id: string; student_downloaded_at?: string | null }>();
+      .maybeSingle<{
+        id: string;
+        student_downloaded_at?: string | null;
+        verification_code?: string | null;
+      }>();
 
     if (issue?.student_downloaded_at) {
       return NextResponse.json(
@@ -123,7 +130,12 @@ export async function GET(request: Request) {
       ? 'PNG'
       : 'JPEG';
 
-    const pdfBuffer = generateCertificatePdfBuffer({
+    const verificationCode =
+      issue?.verification_code || generateVerificationCode();
+    const verifyBaseUrl =
+      process.env.NEXT_PUBLIC_SITE_URL || new URL(request.url).origin;
+
+    const pdfBuffer = await generateCertificatePdfBuffer({
       imageBase64,
       imageFormat,
       textTemplate: template.text_template,
@@ -133,6 +145,8 @@ export async function GET(request: Request) {
       coverPlaceholder: Boolean(template.cover_placeholder),
       studentName: profile.full_name,
       studentDni: profile.dni,
+      verificationCode,
+      verifyBaseUrl,
     });
 
     // Atomically mark as downloaded once
@@ -162,6 +176,7 @@ export async function GET(request: Request) {
         email_sent: false,
         issued_at: now,
         student_downloaded_at: now,
+        verification_code: verificationCode,
       });
       if (insertErr) {
         return NextResponse.json(
