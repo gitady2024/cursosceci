@@ -11,6 +11,7 @@ import {
   Upload,
   X,
 } from 'lucide-react';
+import { parseTeacherScheduleSlots } from '@/lib/teacher-schedule';
 
 interface ParsedImportRow {
   fullName: string;
@@ -97,6 +98,8 @@ export function ExcelImportModal({
             email: 'ana.gomez@ejemplo.com',
             dni: '30123456',
             telefono: '2644123456',
+            dia: 'Lunes',
+            horario: '10:00 a 12:00 hs.',
           },
         ]
       : [
@@ -178,13 +181,20 @@ export function ExcelImportModal({
         const locality = pickField(norm, ['localidad', 'ciudad']);
         const preferredDay = pickField(norm, [
           'diapreferido',
+          'diaelegido',
+          'diadisponible',
           'dia',
+          'dias',
           'diaclase',
         ]);
         const preferredSchedule = pickField(norm, [
           'horariopreferido',
+          'horarioelegido',
+          'horariodisponible',
           'horario',
+          'horarios',
           'franjahoraria',
+          'turno',
         ]);
         const teacherEmail = pickField(norm, [
           'profesoremail',
@@ -426,7 +436,7 @@ export function ExcelImportModal({
                   <p className="mt-0.5">
                     Columnas:{' '}
                     {isTeacherImport
-                      ? 'nombre, email, dni, telefono'
+                      ? 'nombre, email, dni, telefono, dia, horario'
                       : 'nombre, email, dni, telefono, departamento, localidad, dia_preferido, horario_preferido, profesor_email'}
                   </p>
                 </div>
@@ -583,12 +593,21 @@ export function ExcelImportModal({
                           <th className="px-3 py-2">Nombre</th>
                           <th className="px-3 py-2">Email</th>
                           <th className="px-3 py-2">DNI</th>
+                          {isTeacherImport && (
+                            <th className="px-3 py-2">Horario</th>
+                          )}
                           <th className="px-3 py-2">Validación</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
                         {rows.slice(0, 20).map((r, i) => {
                           const rowErr = validateRowForMode(r);
+                          const teacherSlots = isTeacherImport
+                            ? parseTeacherScheduleSlots(
+                                r.preferredDay,
+                                r.preferredSchedule
+                              )
+                            : [];
                           return (
                             <tr key={i}>
                               <td className="px-3 py-1.5 font-medium text-slate-900">
@@ -600,6 +619,15 @@ export function ExcelImportModal({
                               <td className="px-3 py-1.5 text-slate-600">
                                 {r.dni || '—'}
                               </td>
+                              {isTeacherImport && (
+                                <td className="px-3 py-1.5 text-slate-600">
+                                  {teacherSlots.length > 0
+                                    ? teacherSlots
+                                        .map((s) => `${s.day} ${s.schedule}`)
+                                        .join(' · ')
+                                    : 'Sin horario'}
+                                </td>
+                              )}
                               <td className="px-3 py-1.5">
                                 {rowErr ? (
                                   <span className="text-red-600 font-medium">

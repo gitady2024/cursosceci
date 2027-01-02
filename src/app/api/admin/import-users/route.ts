@@ -9,6 +9,7 @@ import {
   type TeacherCapacitySlot,
 } from '@/lib/teacher-assignment';
 import { sendOnboardingEmail } from '@/lib/onboarding-email';
+import { parseTeacherScheduleSlots } from '@/lib/teacher-schedule';
 
 interface ImportRowInput {
   fullName: string;
@@ -144,20 +145,33 @@ export async function POST(request: Request) {
       }
 
       const existing = profileByEmail.get(email);
+      const teachingSlots =
+        role === 'profesor'
+          ? parseTeacherScheduleSlots(raw.preferredDay, raw.preferredSchedule)
+          : [];
+
       if (existing) {
         // If importing teachers and they already exist, still register/activate them in cohort_teachers if requested
-        if (role === 'profesor' && existing.role === 'profesor' && cohortId) {
-          await admin.from('cohort_teachers').upsert(
-            {
-              cohort_id: cohortId,
-              teacher_id: existing.id,
-              is_active: activateInCohort,
-              invited_at: now,
-              activated_at: activateInCohort ? now : null,
-              updated_at: now,
-            },
-            { onConflict: 'cohort_id,teacher_id' }
-          );
+        if (role === 'profesor' && existing.role === 'profesor') {
+          if (teachingSlots.length > 0) {
+            await admin
+              .from('profiles')
+              .update({ teaching_schedule: teachingSlots })
+              .eq('id', existing.id);
+          }
+          if (cohortId) {
+            await admin.from('cohort_teachers').upsert(
+              {
+                cohort_id: cohortId,
+                teacher_id: existing.id,
+                is_active: activateInCohort,
+                invited_at: now,
+                activated_at: activateInCohort ? now : null,
+                updated_at: now,
+              },
+              { onConflict: 'cohort_id,teacher_id' }
+            );
+          }
         }
 
         skipped += 1;
@@ -242,6 +256,9 @@ export async function POST(request: Request) {
             locality: locality || null,
             preferred_day: (raw.preferredDay ?? '').trim() || null,
             preferred_schedule: (raw.preferredSchedule ?? '').trim() || null,
+            ...(role === 'profesor' && teachingSlots.length > 0
+              ? { teaching_schedule: teachingSlots }
+              : {}),
             cohort_id: cohortId,
             must_change_password: mustChangePassword,
             ...(assignedTeacherId
@@ -286,6 +303,13 @@ export async function POST(request: Request) {
         full_name: fullName,
         role,
       });
+
+      if (role === 'profesor' && teachingSlots.length > 0) {
+        await admin
+          .from('profiles')
+          .update({ teaching_schedule: teachingSlots })
+          .eq('id', createdUser.user.id);
+      }
 
       if (role === 'profesor' && cohortId) {
         await admin.from('cohort_teachers').upsert(
