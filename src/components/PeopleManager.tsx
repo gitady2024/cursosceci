@@ -544,6 +544,9 @@ export function PeopleManager({
     if (person.id === profile.id && nextRole !== 'coordinacion') {
       return;
     }
+    if (person.role === 'alumno' && nextRole === 'coordinacion') {
+      return;
+    }
 
     const confirmMsg =
       nextRole === 'coordinacion'
@@ -1813,16 +1816,6 @@ export function PeopleManager({
                         </option>
                       ))}
                     </select>
-
-                    <button
-                      type="button"
-                      disabled={roleUpdatingId === student.id}
-                      onClick={() => handleUpdateRole(student, 'coordinacion')}
-                      className="text-xs font-medium text-purple-700 bg-purple-50 hover:bg-purple-100 border border-purple-200 rounded-lg px-2.5 py-1.5 transition-colors cursor-pointer disabled:opacity-50"
-                      title="Promover este usuario a Coordinación"
-                    >
-                      Promover a Coordinación
-                    </button>
                   </div>
                 </div>
               );
