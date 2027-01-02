@@ -82,19 +82,19 @@ export async function POST(request: Request) {
       );
     }
 
-    const hasServiceRole = Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY);
+    const hasServiceRole = Boolean(
+      process.env.SUPABASE_SERVICE_ROLE_KEY?.trim()
+    );
     const db = hasServiceRole ? createAdminClient() : supabase;
-    const anonClient = !hasServiceRole
-      ? createSupabaseJsClient(
-          process.env.NEXT_PUBLIC_SUPABASE_URL,
-          process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-          { auth: { persistSession: false, autoRefreshToken: false } }
-        )
-      : null;
+    const anonClient = createSupabaseJsClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL,
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+      { auth: { persistSession: false, autoRefreshToken: false } }
+    );
     const now = new Date().toISOString();
 
     // Load existing profiles for duplicate check and teacher lookup
-    const { data: existingProfiles } = await db
+    const { data: existingProfiles } = await supabase
       .from('profiles')
       .select('id, email, full_name, role');
 
@@ -268,6 +268,7 @@ export async function POST(request: Request) {
       let newUserId: string | null = null;
       let createErrMessage: string | null = null;
 
+      let writeDb = db;
       if (hasServiceRole) {
         const admin = db as ReturnType<typeof createAdminClient>;
         const { data: createdUser, error: createErr } =
@@ -279,7 +280,22 @@ export async function POST(request: Request) {
           });
         newUserId = createdUser?.user?.id ?? null;
         createErrMessage = createErr?.message ?? null;
-      } else if (anonClient) {
+
+        if (
+          createErrMessage &&
+          createErrMessage.toLowerCase().includes('bearer token')
+        ) {
+          const { data: signedUp, error: signUpErr } =
+            await anonClient.auth.signUp({
+              email,
+              password: initialPassword,
+              options: { data: userMetadata },
+            });
+          newUserId = signedUp?.user?.id ?? null;
+          createErrMessage = signUpErr?.message ?? null;
+          writeDb = supabase;
+        }
+      } else {
         const { data: signedUp, error: signUpErr } =
           await anonClient.auth.signUp({
             email,
@@ -327,17 +343,17 @@ export async function POST(request: Request) {
         role,
       });
 
-      await savePasswordToVault(db, newUserId, initialPassword, user.id);
+      await savePasswordToVault(writeDb, newUserId, initialPassword, user.id);
 
       if (role === 'profesor' && teachingSlots.length > 0) {
-        await db
+        await writeDb
           .from('profiles')
           .update({ teaching_schedule: teachingSlots })
           .eq('id', newUserId);
       }
 
       if (role === 'profesor' && cohortId) {
-        await db.from('cohort_teachers').upsert(
+        await writeDb.from('cohort_teachers').upsert(
           {
             cohort_id: cohortId,
             teacher_id: newUserId,
