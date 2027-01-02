@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import Link from 'next/link';
 import {
   Award,
@@ -20,7 +21,7 @@ interface VerifiedCertificateRow {
   cohort_code: string;
 }
 
-export default async function ValidarCodigoPage({
+async function ValidarCodigoContent({
   params,
 }: {
   params: Promise<{ code: string }>;
@@ -36,8 +37,7 @@ export default async function ValidarCodigoPage({
   const cert = Array.isArray(data) ? data[0] ?? null : null;
 
   return (
-    <main className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-4">
-      <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 shadow-sm space-y-6">
+    <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 shadow-sm space-y-6">
         {cert ? (
           <>
             <div className="flex items-start gap-3">
@@ -143,6 +143,25 @@ export default async function ValidarCodigoPage({
           </Link>
         </div>
       </div>
+  );
+}
+
+export default function ValidarCodigoPage({
+  params,
+}: {
+  params: Promise<{ code: string }>;
+}) {
+  return (
+    <main className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-4">
+      <Suspense
+        fallback={
+          <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-8 shadow-sm text-center text-sm text-slate-500">
+            Verificando certificado...
+          </div>
+        }
+      >
+        <ValidarCodigoContent params={params} />
+      </Suspense>
     </main>
   );
 }
