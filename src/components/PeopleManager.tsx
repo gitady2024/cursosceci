@@ -19,6 +19,7 @@ import type {
 import { TeacherInvitesPanel } from './TeacherInvitesPanel';
 import { ExcelImportModal } from './ExcelImportModal';
 import { CertificatesModal } from './CertificatesModal';
+import { StudentCertificateCard } from './StudentCertificateCard';
 import {
   AlertTriangle,
   Award,
@@ -71,6 +72,7 @@ export function PeopleManager({
   attempts,
   surveyCompletedStudentIds = [],
   certificateIssues = [],
+  studentCertificate = null,
 }: {
   profile: Profile;
   course: Course | null;
@@ -88,6 +90,10 @@ export function PeopleManager({
     email_sent: boolean;
     issued_at: string;
   }>;
+  studentCertificate?: {
+    issuedAt: string;
+    studentDownloadedAt: string | null;
+  } | null;
 }) {
   const router = useRouter();
   const surveyCompletedSet = new Set(surveyCompletedStudentIds);
@@ -693,6 +699,14 @@ export function PeopleManager({
             </div>
           )}
         </section>
+
+        {studentCertificate && cohortId && (
+          <StudentCertificateCard
+            cohortId={cohortId}
+            studentName={profile.full_name}
+            initialDownloadedAt={studentCertificate.studentDownloadedAt}
+          />
+        )}
       </div>
     );
   }

@@ -23,6 +23,10 @@ async function PersonasContent() {
     email_sent: boolean;
     issued_at: string;
   }> = [];
+  let studentCertificate: {
+    issuedAt: string;
+    studentDownloadedAt: string | null;
+  } | null = null;
 
   if (profile.role === 'coordinacion') {
     const [
@@ -146,14 +150,35 @@ async function PersonasContent() {
       attempts = attemptsData ?? [];
       enrollments = enrollmentsData ?? [];
     }
-  } else if (profile.assigned_teacher_id) {
-    const { data: teacher } = await supabase
-      .from('profiles')
-      .select('id, full_name, email, role, avatar_url, created_at')
-      .eq('id', profile.assigned_teacher_id)
-      .eq('role', 'profesor')
-      .returns<Profile[]>();
+  } else if (profile.role === 'alumno') {
+    const [{ data: teacher }, certRes] = await Promise.all([
+      profile.assigned_teacher_id
+        ? supabase
+            .from('profiles')
+            .select('id, full_name, email, role, avatar_url, created_at')
+            .eq('id', profile.assigned_teacher_id)
+            .eq('role', 'profesor')
+            .returns<Profile[]>()
+        : Promise.resolve({ data: [] as Profile[] }),
+      cohort?.id
+        ? supabase
+            .from('certificate_issues')
+            .select('issued_at, student_downloaded_at')
+            .eq('cohort_id', cohort.id)
+            .eq('student_id', profile.id)
+            .maybeSingle<{
+              issued_at: string;
+              student_downloaded_at: string | null;
+            }>()
+        : Promise.resolve({ data: null }),
+    ]);
     initialPeople = teacher ?? [];
+    if (certRes.data) {
+      studentCertificate = {
+        issuedAt: certRes.data.issued_at,
+        studentDownloadedAt: certRes.data.student_downloaded_at,
+      };
+    }
   }
 
   return (
@@ -169,6 +194,7 @@ async function PersonasContent() {
       attempts={attempts}
       surveyCompletedStudentIds={surveyCompletedStudentIds}
       certificateIssues={certificateIssues}
+      studentCertificate={studentCertificate}
     />
   );
 }

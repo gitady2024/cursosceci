@@ -88,7 +88,7 @@ export function NotificationBell({
             className="fixed inset-0 z-40"
             onClick={() => setOpen(false)}
           />
-          <div className="fixed left-4 right-4 top-16 sm:absolute sm:left-auto sm:right-0 sm:top-auto mt-2 sm:w-96 max-w-full bg-white rounded-2xl border border-slate-200 shadow-xl z-50 overflow-hidden">
+          <div className="fixed left-4 right-4 top-16 sm:absolute sm:left-auto sm:right-0 sm:top-auto mt-2 sm:w-96 sm:max-w-[calc(100vw-2rem)] bg-white rounded-2xl border border-slate-200 shadow-xl z-50 overflow-hidden">
             <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
               <span className="font-semibold text-sm text-slate-900">
                 Avisos del Campus
