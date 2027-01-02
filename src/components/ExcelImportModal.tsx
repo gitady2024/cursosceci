@@ -47,11 +47,19 @@ function normalizeHeader(h: string): string {
 
 function pickField(
   normalizedRow: Record<string, string>,
-  candidates: string[]
+  candidates: string[],
+  partialMatch?: (key: string) => boolean
 ): string {
   for (const key of candidates) {
     if (normalizedRow[key] !== undefined && normalizedRow[key] !== '') {
       return normalizedRow[key].trim();
+    }
+  }
+  if (partialMatch) {
+    for (const [key, val] of Object.entries(normalizedRow)) {
+      if (val && partialMatch(key)) {
+        return val.trim();
+      }
     }
   }
   return '';
@@ -179,23 +187,33 @@ export function ExcelImportModal({
         const phone = pickField(norm, ['telefono', 'celular', 'tel', 'phone']);
         const department = pickField(norm, ['departamento', 'depto']);
         const locality = pickField(norm, ['localidad', 'ciudad']);
-        const preferredDay = pickField(norm, [
-          'diapreferido',
-          'diaelegido',
-          'diadisponible',
-          'dia',
-          'dias',
-          'diaclase',
-        ]);
-        const preferredSchedule = pickField(norm, [
-          'horariopreferido',
-          'horarioelegido',
-          'horariodisponible',
-          'horario',
-          'horarios',
-          'franjahoraria',
-          'turno',
-        ]);
+        const preferredDay = pickField(
+          norm,
+          [
+            'diapreferido',
+            'diaelegido',
+            'diaeleg',
+            'diadisponible',
+            'dia',
+            'dias',
+            'diaclase',
+          ],
+          (k) => k.startsWith('dia')
+        );
+        const preferredSchedule = pickField(
+          norm,
+          [
+            'horariopreferido',
+            'horarioelegido',
+            'horarioeleg',
+            'horariodisponible',
+            'horario',
+            'horarios',
+            'franjahoraria',
+            'turno',
+          ],
+          (k) => k.includes('horario') || k.includes('franja')
+        );
         const teacherEmail = pickField(norm, [
           'profesoremail',
           'emailprofesor',
