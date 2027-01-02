@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
-import { createAdminClient } from '@/lib/supabase/admin';
+import { createAdminClient, hasValidServiceRoleKey } from '@/lib/supabase/admin';
 import { generateSecurePassword, validatePassword } from '@/lib/password';
 import {
   getPasswordFromVault,
@@ -28,11 +28,7 @@ async function requireCoordinacion() {
     return { error: 'Solo Coordinación', status: 403 as const };
   }
 
-  const db =
-    process.env.SUPABASE_SERVICE_ROLE_KEY &&
-    process.env.NEXT_PUBLIC_SUPABASE_URL
-      ? createAdminClient()
-      : supabase;
+  const db = hasValidServiceRoleKey() ? createAdminClient() : supabase;
 
   return { user, supabase, db };
 }
@@ -72,14 +68,11 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: auth.error }, { status: auth.status });
     }
 
-    if (
-      !process.env.SUPABASE_SERVICE_ROLE_KEY ||
-      !process.env.NEXT_PUBLIC_SUPABASE_URL
-    ) {
+    if (!hasValidServiceRoleKey()) {
       return NextResponse.json(
         {
           error:
-            'Falta configurar SUPABASE_SERVICE_ROLE_KEY en el servidor para cambiar claves de otros usuarios.',
+            'Falta configurar una SUPABASE_SERVICE_ROLE_KEY válida en el servidor para cambiar claves de otros usuarios.',
         },
         { status: 500 }
       );

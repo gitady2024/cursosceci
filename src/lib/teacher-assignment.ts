@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { createAdminClient } from '@/lib/supabase/admin';
+import { createAdminClient, hasValidServiceRoleKey } from '@/lib/supabase/admin';
 import type { TeacherScheduleSlot } from '@/types/database';
 
 export interface TeacherCapacitySlot {
@@ -65,11 +65,9 @@ export async function getActiveTeacherCapacities(
   cohortId: string,
   fallbackClient?: SupabaseClient
 ): Promise<TeacherCapacitySlot[]> {
-  const db: SupabaseClient | undefined =
-    process.env.SUPABASE_SERVICE_ROLE_KEY &&
-    process.env.NEXT_PUBLIC_SUPABASE_URL
-      ? createAdminClient()
-      : fallbackClient;
+  const db: SupabaseClient | undefined = hasValidServiceRoleKey()
+    ? createAdminClient()
+    : fallbackClient;
 
   if (!db) {
     throw new Error(

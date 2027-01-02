@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createClient as createSupabaseJsClient } from '@supabase/supabase-js';
 import { createClient } from '@/lib/supabase/server';
-import { createAdminClient } from '@/lib/supabase/admin';
+import { createAdminClient, hasValidServiceRoleKey } from '@/lib/supabase/admin';
 import { generateSecurePassword } from '@/lib/password';
 import {
   getActiveTeacherCapacities,
@@ -82,9 +82,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const hasServiceRole = Boolean(
-      process.env.SUPABASE_SERVICE_ROLE_KEY?.trim()
-    );
+    const hasServiceRole = hasValidServiceRoleKey();
     const db = hasServiceRole ? createAdminClient() : supabase;
     const anonClient = createSupabaseJsClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL,

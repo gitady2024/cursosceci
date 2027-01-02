@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
-import { createAdminClient } from '@/lib/supabase/admin';
+import { createAdminClient, hasValidServiceRoleKey } from '@/lib/supabase/admin';
 import { assignPendingStudentsForCohort } from '@/lib/teacher-assignment';
 
 type CohortTeacherAction =
@@ -57,11 +57,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const db =
-      process.env.SUPABASE_SERVICE_ROLE_KEY &&
-      process.env.NEXT_PUBLIC_SUPABASE_URL
-        ? createAdminClient()
-        : supabase;
+    const db = hasValidServiceRoleKey() ? createAdminClient() : supabase;
     const now = new Date().toISOString();
 
     if (body.action === 'set_cohort_cap') {
