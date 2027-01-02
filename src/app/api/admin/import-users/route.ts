@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { createClient as createSupabaseJsClient } from '@supabase/supabase-js';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { generateSecurePassword } from '@/lib/password';
@@ -74,24 +75,26 @@ export async function POST(request: Request) {
       );
     }
 
-    if (
-      !process.env.SUPABASE_SERVICE_ROLE_KEY ||
-      !process.env.NEXT_PUBLIC_SUPABASE_URL
-    ) {
+    if (!process.env.NEXT_PUBLIC_SUPABASE_URL) {
       return NextResponse.json(
-        {
-          error:
-            'Falta configurar SUPABASE_SERVICE_ROLE_KEY en el servidor para importar usuarios.',
-        },
+        { error: 'Falta configurar NEXT_PUBLIC_SUPABASE_URL en el servidor.' },
         { status: 500 }
       );
     }
 
-    const admin = createAdminClient();
+    const hasServiceRole = Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY);
+    const db = hasServiceRole ? createAdminClient() : supabase;
+    const anonClient = !hasServiceRole
+      ? createSupabaseJsClient(
+          process.env.NEXT_PUBLIC_SUPABASE_URL,
+          process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+          { auth: { persistSession: false, autoRefreshToken: false } }
+        )
+      : null;
     const now = new Date().toISOString();
 
     // Load existing profiles for duplicate check and teacher lookup
-    const { data: existingProfiles } = await admin
+    const { data: existingProfiles } = await db
       .from('profiles')
       .select('id, email, full_name, role');
 
@@ -104,7 +107,7 @@ export async function POST(request: Request) {
 
     let slots: TeacherCapacitySlot[] = [];
     if (role === 'alumno' && cohortId && autoAssignTeachers) {
-      slots = await getActiveTeacherCapacities(cohortId);
+      slots = await getActiveTeacherCapacities(cohortId, db);
     }
 
     const results: Array<{
@@ -155,13 +158,13 @@ export async function POST(request: Request) {
         // If importing teachers and they already exist, still register/activate them in cohort_teachers if requested
         if (role === 'profesor' && existing.role === 'profesor') {
           if (teachingSlots.length > 0) {
-            await admin
+            await db
               .from('profiles')
               .update({ teaching_schedule: teachingSlots })
               .eq('id', existing.id);
           }
           if (cohortId) {
-            await admin.from('cohort_teachers').upsert(
+            await db.from('cohort_teachers').upsert(
               {
                 cohort_id: cohortId,
                 teacher_id: existing.id,
@@ -243,33 +246,52 @@ export async function POST(request: Request) {
         }
       }
 
-      const { data: createdUser, error: createErr } =
-        await admin.auth.admin.createUser({
-          email,
-          password: initialPassword,
-          email_confirm: true,
-          user_metadata: {
-            full_name: fullName,
-            role,
-            dni: dni || null,
-            phone: phone || null,
-            department: department || null,
-            locality: locality || null,
-            preferred_day: (raw.preferredDay ?? '').trim() || null,
-            preferred_schedule: (raw.preferredSchedule ?? '').trim() || null,
-            ...(role === 'profesor' && teachingSlots.length > 0
-              ? { teaching_schedule: teachingSlots }
-              : {}),
-            cohort_id: cohortId,
-            must_change_password: mustChangePassword,
-            ...(assignedTeacherId
-              ? { assigned_teacher_id: assignedTeacherId }
-              : {}),
-          },
-        });
+      const userMetadata = {
+        full_name: fullName,
+        role,
+        dni: dni || null,
+        phone: phone || null,
+        department: department || null,
+        locality: locality || null,
+        preferred_day: (raw.preferredDay ?? '').trim() || null,
+        preferred_schedule: (raw.preferredSchedule ?? '').trim() || null,
+        ...(role === 'profesor' && teachingSlots.length > 0
+          ? { teaching_schedule: teachingSlots }
+          : {}),
+        cohort_id: cohortId,
+        must_change_password: mustChangePassword,
+        ...(assignedTeacherId
+          ? { assigned_teacher_id: assignedTeacherId }
+          : {}),
+      };
 
-      if (createErr || !createdUser.user) {
-        const msg = createErr?.message ?? 'Error al crear usuario.';
+      let newUserId: string | null = null;
+      let createErrMessage: string | null = null;
+
+      if (hasServiceRole) {
+        const admin = db as ReturnType<typeof createAdminClient>;
+        const { data: createdUser, error: createErr } =
+          await admin.auth.admin.createUser({
+            email,
+            password: initialPassword,
+            email_confirm: true,
+            user_metadata: userMetadata,
+          });
+        newUserId = createdUser?.user?.id ?? null;
+        createErrMessage = createErr?.message ?? null;
+      } else if (anonClient) {
+        const { data: signedUp, error: signUpErr } =
+          await anonClient.auth.signUp({
+            email,
+            password: initialPassword,
+            options: { data: userMetadata },
+          });
+        newUserId = signedUp?.user?.id ?? null;
+        createErrMessage = signUpErr?.message ?? null;
+      }
+
+      if (createErrMessage || !newUserId) {
+        const msg = createErrMessage ?? 'Error al crear usuario.';
         if (msg.toLowerCase().includes('already')) {
           skipped += 1;
           results.push({
@@ -299,31 +321,26 @@ export async function POST(request: Request) {
       }
 
       profileByEmail.set(email, {
-        id: createdUser.user.id,
+        id: newUserId,
         email,
         full_name: fullName,
         role,
       });
 
-      await savePasswordToVault(
-        admin,
-        createdUser.user.id,
-        initialPassword,
-        user.id
-      );
+      await savePasswordToVault(db, newUserId, initialPassword, user.id);
 
       if (role === 'profesor' && teachingSlots.length > 0) {
-        await admin
+        await db
           .from('profiles')
           .update({ teaching_schedule: teachingSlots })
-          .eq('id', createdUser.user.id);
+          .eq('id', newUserId);
       }
 
       if (role === 'profesor' && cohortId) {
-        await admin.from('cohort_teachers').upsert(
+        await db.from('cohort_teachers').upsert(
           {
             cohort_id: cohortId,
-            teacher_id: createdUser.user.id,
+            teacher_id: newUserId,
             is_active: activateInCohort,
             invited_at: now,
             activated_at: activateInCohort ? now : null,
