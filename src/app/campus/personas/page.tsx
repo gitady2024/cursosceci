@@ -17,6 +17,12 @@ async function PersonasContent() {
   let enrollments: Enrollment[] = [];
   let cohortTeachers: CohortTeacher[] = [];
   let surveyCompletedStudentIds: string[] = [];
+  let certificateIssues: Array<{
+    student_id: string;
+    drive_file_url: string | null;
+    email_sent: boolean;
+    issued_at: string;
+  }> = [];
 
   if (profile.role === 'coordinacion') {
     const [
@@ -25,6 +31,7 @@ async function PersonasContent() {
       { data: enrollmentsData },
       { data: ctData },
       { data: surveysData },
+      { data: certData },
     ] = await Promise.all([
       supabase
         .from('profiles')
@@ -56,7 +63,30 @@ async function PersonasContent() {
             .eq('course_id', course.id)
             .returns<Array<{ id: string }>>()
         : Promise.resolve({ data: [] as Array<{ id: string }> }),
+      cohort
+        ? supabase
+            .from('certificate_issues')
+            .select('student_id, drive_file_url, email_sent, issued_at')
+            .eq('cohort_id', cohort.id)
+            .returns<
+              Array<{
+                student_id: string;
+                drive_file_url: string | null;
+                email_sent: boolean;
+                issued_at: string;
+              }>
+            >()
+        : Promise.resolve({
+            data: [] as Array<{
+              student_id: string;
+              drive_file_url: string | null;
+              email_sent: boolean;
+              issued_at: string;
+            }>,
+          }),
     ]);
+
+    certificateIssues = certData ?? [];
 
     const surveyIds = (surveysData ?? []).map((s) => s.id);
     if (surveyIds.length > 0) {
@@ -138,6 +168,7 @@ async function PersonasContent() {
       initialEnrollments={enrollments}
       attempts={attempts}
       surveyCompletedStudentIds={surveyCompletedStudentIds}
+      certificateIssues={certificateIssues}
     />
   );
 }

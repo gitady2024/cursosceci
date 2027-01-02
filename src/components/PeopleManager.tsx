@@ -26,6 +26,7 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  ExternalLink,
   FileSpreadsheet,
   GraduationCap,
   KeyRound,
@@ -69,6 +70,7 @@ export function PeopleManager({
   initialEnrollments = [],
   attempts,
   surveyCompletedStudentIds = [],
+  certificateIssues = [],
 }: {
   profile: Profile;
   course: Course | null;
@@ -80,9 +82,18 @@ export function PeopleManager({
   initialEnrollments?: Enrollment[];
   attempts: ExamAttempt[];
   surveyCompletedStudentIds?: string[];
+  certificateIssues?: Array<{
+    student_id: string;
+    drive_file_url: string | null;
+    email_sent: boolean;
+    issued_at: string;
+  }>;
 }) {
   const router = useRouter();
   const surveyCompletedSet = new Set(surveyCompletedStudentIds);
+  const certificateByStudentId = new Map(
+    certificateIssues.map((c) => [c.student_id, c])
+  );
   const isTeacher = profile.role === 'profesor';
   const isStudent = profile.role === 'alumno';
 
@@ -1712,6 +1723,7 @@ export function PeopleManager({
                     {(() => {
                       const examPassed = studentAttempts.some((a) => a.passed);
                       const surveyDone = surveyCompletedSet.has(student.id);
+                      const certIssue = certificateByStudentId.get(student.id);
                       return (
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span
@@ -1741,6 +1753,32 @@ export function PeopleManager({
                               ? 'Encuesta: Completa'
                               : 'Encuesta: Pendiente'}
                           </span>
+                          <span
+                            className={`inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full ${
+                              certIssue?.email_sent
+                                ? 'bg-blue-100 text-blue-800'
+                                : certIssue
+                                  ? 'bg-amber-100 text-amber-800'
+                                  : 'bg-slate-100 text-slate-600'
+                            }`}
+                          >
+                            {certIssue?.email_sent
+                              ? 'Certificado: Enviado'
+                              : certIssue
+                                ? 'Certificado: Generado'
+                                : 'Certificado: No emitido'}
+                          </span>
+                          {certIssue?.drive_file_url && (
+                            <a
+                              href={certIssue.drive_file_url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-800 transition-colors"
+                            >
+                              Ver en Drive
+                              <ExternalLink className="w-3 h-3" />
+                            </a>
+                          )}
                         </div>
                       );
                     })()}

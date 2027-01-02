@@ -28,20 +28,40 @@ async function CampusHomeContent() {
     modQuery = modQuery.or(`cohort_id.eq.${cohort.id},cohort_id.is.null`);
   }
 
-  const [{ data: announcements }, { data: modules }] = await Promise.all([
-    annQuery
-      ? annQuery
-          .order('is_pinned', { ascending: false })
-          .order('created_at', { ascending: false })
-          .returns<Announcement[]>()
-      : Promise.resolve({ data: [] }),
-    modQuery
-      ? modQuery
-          .order('class_date', { ascending: true })
-          .limit(5)
-          .returns<CourseModule[]>()
-      : Promise.resolve({ data: [] }),
-  ]);
+  const [{ data: announcements }, { data: modules }, studentCertRes] =
+    await Promise.all([
+      annQuery
+        ? annQuery
+            .order('is_pinned', { ascending: false })
+            .order('created_at', { ascending: false })
+            .returns<Announcement[]>()
+        : Promise.resolve({ data: [] }),
+      modQuery
+        ? modQuery
+            .order('class_date', { ascending: true })
+            .limit(5)
+            .returns<CourseModule[]>()
+        : Promise.resolve({ data: [] }),
+      profile.role === 'alumno' && cohort?.id
+        ? supabase
+            .from('certificate_issues')
+            .select('issued_at, student_downloaded_at')
+            .eq('cohort_id', cohort.id)
+            .eq('student_id', profile.id)
+            .maybeSingle<{
+              issued_at: string;
+              student_downloaded_at: string | null;
+            }>()
+        : Promise.resolve({ data: null }),
+    ]);
+
+  const studentCertificate =
+    profile.role === 'alumno' && studentCertRes.data
+      ? {
+          issuedAt: studentCertRes.data.issued_at,
+          studentDownloadedAt: studentCertRes.data.student_downloaded_at,
+        }
+      : null;
 
   return (
     <StreamBoard
@@ -50,6 +70,7 @@ async function CampusHomeContent() {
       cohortId={cohort?.id ?? null}
       initialAnnouncements={announcements ?? []}
       upcomingModules={modules ?? []}
+      studentCertificate={studentCertificate}
     />
   );
 }
