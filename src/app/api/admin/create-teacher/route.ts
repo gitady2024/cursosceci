@@ -3,6 +3,7 @@ import { createClient as createSupabaseJsClient } from '@supabase/supabase-js';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { validatePassword } from '@/lib/password';
+import { savePasswordToVault } from '@/lib/password-vault';
 import type { TeacherScheduleSlot } from '@/types/database';
 
 const VALID_DAYS = new Set([
@@ -142,6 +143,13 @@ export async function POST(request: Request) {
             teaching_schedule: slots,
           })
           .eq('id', createdUserId);
+
+        await savePasswordToVault(
+          admin,
+          createdUserId,
+          String(password),
+          user.id
+        );
 
         if (courseId) {
           await admin.from('enrollments').upsert(

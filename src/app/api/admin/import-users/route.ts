@@ -10,6 +10,7 @@ import {
 } from '@/lib/teacher-assignment';
 import { sendOnboardingEmail } from '@/lib/onboarding-email';
 import { parseTeacherScheduleSlots } from '@/lib/teacher-schedule';
+import { savePasswordToVault } from '@/lib/password-vault';
 
 interface ImportRowInput {
   fullName: string;
@@ -303,6 +304,13 @@ export async function POST(request: Request) {
         full_name: fullName,
         role,
       });
+
+      await savePasswordToVault(
+        admin,
+        createdUser.user.id,
+        initialPassword,
+        user.id
+      );
 
       if (role === 'profesor' && teachingSlots.length > 0) {
         await admin

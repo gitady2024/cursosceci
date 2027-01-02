@@ -103,3 +103,76 @@ Coordinación — Cursos CECI`;
     };
   }
 }
+
+export async function sendAdminPasswordChangeEmail({
+  toEmail,
+  fullName,
+  role,
+  temporaryPassword,
+}: {
+  toEmail: string;
+  fullName: string;
+  role: 'profesor' | 'alumno' | 'coordinacion';
+  temporaryPassword: string;
+}): Promise<{ sent: boolean; error?: string }> {
+  if (!isGoogleWorkspaceConfigured()) {
+    return {
+      sent: false,
+      error: 'Google Workspace no está configurado para enviar emails.',
+    };
+  }
+
+  const loginUrl = `${SITE_URL}/login`;
+  const roleLabel =
+    role === 'profesor'
+      ? 'Profesor/a'
+      : role === 'coordinacion'
+        ? 'Coordinación'
+        : 'Alumno/a';
+
+  const subject = `Nueva contraseña temporal (${roleLabel}) — Cursos CECI`;
+
+  const textBody = `Hola ${fullName},
+
+Coordinación ha actualizado tu contraseña de acceso al Campus Virtual de Cursos CECI.
+
+Tus datos de ingreso:
+- Link: ${loginUrl}
+- Email: ${toEmail}
+- Contraseña temporal: ${temporaryPassword}
+
+Por seguridad, al ingresar con esta clave temporal el sistema te pedirá crear una nueva contraseña personal.
+
+Saludos,
+Coordinación — Cursos CECI`;
+
+  const htmlBody = `
+    <div style="font-family:Arial,sans-serif;color:#1e293b;max-width:560px;margin:0 auto;padding:20px;border:1px solid #e2e8f0;border-radius:12px;">
+      <h2 style="margin:0 0 12px;color:#0f172a;font-size:18px;">Actualización de contraseña</h2>
+      <p style="margin:0 0 12px;">Hola <strong>${fullName}</strong>,</p>
+      <p style="margin:0 0 12px;">Coordinación actualizó tu contraseña de acceso al Campus Virtual de Cursos CECI.</p>
+      <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:14px 16px;margin:16px 0;line-height:1.6;">
+        <p style="margin:0 0 6px;"><strong>Ingreso:</strong> <a href="${loginUrl}" style="color:#2563eb;">${loginUrl}</a></p>
+        <p style="margin:0 0 6px;"><strong>Email:</strong> ${toEmail}</p>
+        <p style="margin:0;"><strong>Contraseña temporal:</strong> <code style="background:#e2e8f0;padding:2px 6px;border-radius:4px;font-weight:bold;">${temporaryPassword}</code></p>
+      </div>
+      <p style="margin:0 0 12px;font-size:13px;color:#475569;">Esta clave es <strong>temporal</strong>: al ingresar, el sistema te pedirá reemplazarla por una contraseña propia.</p>
+      <p style="margin:0;font-size:12px;color:#64748b;">Coordinación — Cursos CECI</p>
+    </div>
+  `;
+
+  try {
+    await sendWorkspaceEmail({
+      toEmail,
+      subject,
+      textBody,
+      htmlBody,
+    });
+    return { sent: true };
+  } catch (err) {
+    return {
+      sent: false,
+      error: err instanceof Error ? err.message : 'Error al enviar email.',
+    };
+  }
+}

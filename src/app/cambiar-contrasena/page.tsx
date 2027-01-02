@@ -77,6 +77,8 @@ export default function CambiarContrasenaPage() {
 
       const res = await fetch('/api/auth/complete-password-change', {
         method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password }),
       });
       if (!res.ok) {
         const body = (await res.json().catch(() => ({}))) as { error?: string };

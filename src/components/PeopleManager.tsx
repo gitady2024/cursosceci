@@ -21,6 +21,10 @@ import { ExcelImportModal } from './ExcelImportModal';
 import { CertificatesModal } from './CertificatesModal';
 import { StudentCertificateCard } from './StudentCertificateCard';
 import {
+  AdminPasswordModal,
+  type AdminPasswordTarget,
+} from './AdminPasswordModal';
+import {
   AlertTriangle,
   Award,
   Calendar,
@@ -134,6 +138,8 @@ export function PeopleManager({
     null
   );
   const [showCertificates, setShowCertificates] = useState(false);
+  const [passwordTarget, setPasswordTarget] =
+    useState<AdminPasswordTarget | null>(null);
   const [autoAssigning, setAutoAssigning] = useState(false);
   const [selectedStudentIds, setSelectedStudentIds] = useState<string[]>([]);
   const [bulkTeacherId, setBulkTeacherId] = useState<string>('');
@@ -1430,6 +1436,22 @@ export function PeopleManager({
 
                         <button
                           type="button"
+                          onClick={() =>
+                            setPasswordTarget({
+                              id: person.id,
+                              fullName: person.full_name,
+                              email: person.email,
+                              role: person.role,
+                            })
+                          }
+                          title="Ver o cambiar contraseña del profesor"
+                          className="inline-flex items-center gap-1 text-xs font-medium text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200 rounded-lg px-2.5 py-1 transition-colors cursor-pointer"
+                        >
+                          <KeyRound className="w-3 h-3" />
+                          Clave
+                        </button>
+                        <button
+                          type="button"
                           disabled={roleUpdatingId === person.id}
                           onClick={() =>
                             handleUpdateRole(person, 'coordinacion')
@@ -1826,22 +1848,40 @@ export function PeopleManager({
                       );
                     })()}
 
-                    <select
-                      aria-label={`Profesor asignado para ${student.full_name}`}
-                      disabled={assigningId === student.id}
-                      value={student.assigned_teacher_id ?? ''}
-                      onChange={(e) =>
-                        handleAssignTeacher(student.id, e.target.value)
-                      }
-                      className="w-full sm:w-auto max-w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    >
-                      <option value="">Sin profesor asignado</option>
-                      {teachers.map((t) => (
-                        <option key={t.id} value={t.id}>
-                          Prof. {t.full_name}
-                        </option>
-                      ))}
-                    </select>
+                    <div className="flex items-center gap-2 w-full sm:w-auto">
+                      <select
+                        aria-label={`Profesor asignado para ${student.full_name}`}
+                        disabled={assigningId === student.id}
+                        value={student.assigned_teacher_id ?? ''}
+                        onChange={(e) =>
+                          handleAssignTeacher(student.id, e.target.value)
+                        }
+                        className="flex-1 sm:flex-initial sm:w-auto max-w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      >
+                        <option value="">Sin profesor asignado</option>
+                        {teachers.map((t) => (
+                          <option key={t.id} value={t.id}>
+                            Prof. {t.full_name}
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setPasswordTarget({
+                            id: student.id,
+                            fullName: student.full_name,
+                            email: student.email,
+                            role: student.role,
+                          })
+                        }
+                        title="Ver o cambiar contraseña del alumno"
+                        className="inline-flex items-center gap-1 text-xs font-medium text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200 rounded-lg px-2.5 py-1.5 transition-colors cursor-pointer shrink-0"
+                      >
+                        <KeyRound className="w-3 h-3" />
+                        Clave
+                      </button>
+                    </div>
                   </div>
                 </div>
               );
@@ -1899,6 +1939,11 @@ export function PeopleManager({
         cohortId={cohortId}
         cohortName={cohortName}
         courseId={course?.id ?? null}
+      />
+
+      <AdminPasswordModal
+        target={passwordTarget}
+        onClose={() => setPasswordTarget(null)}
       />
     </div>
   );

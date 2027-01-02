@@ -6,6 +6,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import type { Cohort, Course, Notification, Profile } from '@/types/database';
 import { NotificationBell } from './NotificationBell';
+import { ChangePasswordModal } from './ChangePasswordModal';
 import {
   BookOpen,
   ChevronDown,
@@ -14,6 +15,7 @@ import {
   FileSpreadsheet,
   FolderKanban,
   HelpCircle,
+  KeyRound,
   Layers,
   LogOut,
   MessageSquare,
@@ -71,6 +73,7 @@ export function CampusShell({
   const isCoord = profile.role === 'coordinacion';
   const [pendingCount, setPendingCount] = useState(pendingConsultationsCount);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [changePwdOpen, setChangePwdOpen] = useState(false);
 
   useEffect(() => {
     setPendingCount(pendingConsultationsCount);
@@ -213,6 +216,15 @@ export function CampusShell({
 
             <button
               type="button"
+              onClick={() => setChangePwdOpen(true)}
+              title="Cambiar mi contraseña"
+              className="p-2 rounded-lg text-slate-500 hover:text-blue-600 hover:bg-blue-50 transition-colors cursor-pointer"
+            >
+              <KeyRound className="w-4 h-4 sm:w-5 sm:h-5" />
+            </button>
+
+            <button
+              type="button"
               onClick={handleSignOut}
               title="Cerrar sesión"
               className="p-2 rounded-lg text-slate-500 hover:text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
@@ -351,6 +363,11 @@ export function CampusShell({
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
         {children}
       </main>
+
+      <ChangePasswordModal
+        open={changePwdOpen}
+        onClose={() => setChangePwdOpen(false)}
+      />
     </div>
   );
 }

@@ -1,8 +1,9 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { savePasswordToVault } from '@/lib/password-vault';
 
-export async function POST() {
+export async function POST(request: Request) {
   try {
     const supabase = await createClient();
     const {
@@ -13,14 +14,27 @@ export async function POST() {
       return NextResponse.json({ error: 'No autorizado' }, { status: 401 });
     }
 
-    const admin = createAdminClient();
-    const { error } = await admin
+    const body = (await request.json().catch(() => ({}))) as {
+      password?: string;
+    };
+
+    const db =
+      process.env.SUPABASE_SERVICE_ROLE_KEY &&
+      process.env.NEXT_PUBLIC_SUPABASE_URL
+        ? createAdminClient()
+        : supabase;
+
+    const { error } = await db
       .from('profiles')
       .update({ must_change_password: false })
       .eq('id', user.id);
 
     if (error) {
       return NextResponse.json({ error: error.message }, { status: 500 });
+    }
+
+    if (body.password && typeof body.password === 'string') {
+      await savePasswordToVault(db, user.id, body.password, user.id);
     }
 
     return NextResponse.json({ ok: true });
