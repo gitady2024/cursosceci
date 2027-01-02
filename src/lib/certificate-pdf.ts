@@ -97,8 +97,8 @@ export async function generateCertificatePdfBuffer({
 
     const boxW = 24;
     const boxH = 29;
-    const boxX = pageW - boxW - 7;
-    const boxY = pageH - boxH - 6;
+    const boxX = pageW - boxW - 10;
+    const boxY = pageH - boxH - 34;
 
     doc.setFillColor(255, 255, 255);
     doc.setDrawColor(203, 213, 225);

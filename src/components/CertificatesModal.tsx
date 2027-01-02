@@ -8,6 +8,7 @@ import {
   ExternalLink,
   Image as ImageIcon,
   Loader2,
+  QrCode,
   Send,
   Upload,
   X,
@@ -385,6 +386,21 @@ export function CertificatesModal({
                           }`}
                         >
                           {sampleText}
+                        </div>
+                        <div
+                          style={{
+                            left: '88.55%',
+                            top: '70%',
+                            width: '8.08%',
+                            height: '13.81%',
+                          }}
+                          title="Ubicación del código QR de validación en el PDF final"
+                          className="absolute rounded border border-dashed border-slate-400 bg-white/90 flex flex-col items-center justify-center gap-0.5 text-slate-600 pointer-events-none shadow-xs"
+                        >
+                          <QrCode className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-700" />
+                          <span className="text-[7px] sm:text-[8px] font-bold leading-none">
+                            QR
+                          </span>
                         </div>
                       </div>
                       <p className="text-[11px] text-slate-500">
